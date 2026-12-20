@@ -14,8 +14,9 @@ Rplots.pdf
 # pkgdown local build output (site is deployed from the gh-pages branch)
 /docs/
 
-# Claude Code worktrees / local settings
-.claude/
+# Claude Code worktrees and local settings; the shared settings.json is tracked
+.claude/*
+!.claude/settings.json
 
 # revdepcheck::revdep_check() output, if reverse dependencies ever need checking
 /revdep/

@@ -1,0 +1,30 @@
+# Keeps local paths and assistant-session traces out of what this repository
+# shares: the commits a pull request or a push adds, and every tracked text
+# file. The rules are in the docstring of .github/check_hygiene.py, which is
+# identical in all seven repositories. It needs only Python and git, so it runs
+# on every push to main and every pull request, without a path filter. The
+# commit range comes in through env, never pasted into the script.
+name: hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: Check the new commits and the tracked files
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 .github/check_hygiene.py --base "$BASE" --head "$HEAD_SHA"
