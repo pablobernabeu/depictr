@@ -100,10 +100,10 @@ tidy_estimates.data.frame <- function(x, conf_level = 0.95,
 
   out <- data.frame(
     term      = term,
-    estimate  = as.numeric(x[[est_col]]),
-    std.error = if (!is.na(se_col)) as.numeric(x[[se_col]]) else NA_real_,
-    conf.low  = if (!is.na(low_col)) as.numeric(x[[low_col]]) else NA_real_,
-    conf.high = if (!is.na(high_col)) as.numeric(x[[high_col]]) else NA_real_,
+    estimate  = as_number(x[[est_col]]),
+    std.error = if (!is.na(se_col)) as_number(x[[se_col]]) else NA_real_,
+    conf.low  = if (!is.na(low_col)) as_number(x[[low_col]]) else NA_real_,
+    conf.high = if (!is.na(high_col)) as_number(x[[high_col]]) else NA_real_,
     stringsAsFactors = FALSE
   )
   out <- fill_ci(out, conf_level)
@@ -113,16 +113,17 @@ tidy_estimates.data.frame <- function(x, conf_level = 0.95,
 #' @export
 tidy_estimates.lm <- function(x, conf_level = 0.95, exponentiate = FALSE, ...) {
   check_exponentiate(exponentiate)
-  co <- stats::coef(summary(x))
-  ci <- suppressWarnings(stats::confint(x, level = conf_level))
-  # In a rank-deficient fit coef(summary()) omits aliased terms while confint()
-  # keeps them as NA rows, so the interval matrix must be cut down to the
-  # estimated terms before the columns are bound together.
-  aliased <- setdiff(rownames(ci), rownames(co))
-  if (length(aliased)) {
-    message(length(aliased), " aliased term(s) in a rank-deficient fit were ",
-            "dropped: ", paste(aliased, collapse = ", "), ".")
-    ci <- ci[rownames(co), , drop = FALSE]
+  # summary() of an aov is its analysis-of-variance table. The object is an lm
+  # all the same, whose summary holds the coefficients.
+  if (inherits(x, "aov")) class(x) <- "lm"
+  co <- coefficient_table(x)
+  # A robust fit such as MASS::rlm() has no residual degrees of freedom, for
+  # which confint() gives NA limits.
+  df <- stats::df.residual(x)
+  ci <- if (length(df) == 1 && is.finite(df)) {
+    stats::confint(x, level = conf_level)[rownames(co), , drop = FALSE]
+  } else {
+    wald_ci(co[, 1], co[, 2], conf_level)
   }
   exponentiate_estimates(build_estimates(rownames(co), co[, 1], co[, 2], ci),
                          exponentiate)
@@ -131,12 +132,13 @@ tidy_estimates.lm <- function(x, conf_level = 0.95, exponentiate = FALSE, ...) {
 #' @export
 tidy_estimates.glm <- function(x, conf_level = 0.95, exponentiate = FALSE, ...) {
   check_exponentiate(exponentiate)
-  co <- stats::coef(summary(x))
+  co <- coefficient_table(x)
   est <- co[, 1]
   se  <- co[, 2]
   mult <- glm_multiplier(x, conf_level, co)
   ci  <- cbind(est - mult * se, est + mult * se)
-  exponentiate_estimates(build_estimates(names(est), est, se, ci), exponentiate)
+  exponentiate_estimates(build_estimates(rownames(co), est, se, ci),
+                         exponentiate)
 }
 
 #' @export
@@ -159,8 +161,16 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
   if (requireNamespace("broom", quietly = TRUE)) {
     # broom tidies on the link scale here, and the data-frame method
     # exponentiates, so every class follows the same rule.
-    td <- broom::tidy(x, conf.int = TRUE, conf.level = conf_level, ...)
-    return(tidy_estimates.data.frame(as.data.frame(td), conf_level = conf_level,
+    td <- as.data.frame(broom::tidy(x, conf.int = TRUE,
+                                    conf.level = conf_level, ...))
+    # A model with several outcomes or components repeats its terms, and broom
+    # tells them apart in a column of their own.
+    part <- intersect(c("y.level", "response", "component"), names(td))
+    part <- Filter(function(p) length(unique(td[[p]])) > 1, part)
+    if (length(part) && "term" %in% names(td)) {
+      td$term <- paste0(td[[part[1]]], ": ", td$term)
+    }
+    return(tidy_estimates.data.frame(td, conf_level = conf_level,
                                      exponentiate = exponentiate))
   }
   stop("Don't know how to tidy an object of class <",
@@ -170,6 +180,39 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
 }
 
 # ---- internal helpers ------------------------------------------------------
+
+#' The coefficient table of an lm or glm, one row per estimated coefficient
+#'
+#' Drops the aliased coefficients of a rank-deficient fit with a message, as
+#' summary() leaves them out. Classes that inherit from lm or glm may summarise
+#' something else, so a summary without such a table is refused. The parametric
+#' terms of an 'mgcv' fit are read from its own table.
+#' @noRd
+coefficient_table <- function(x) {
+  if (inherits(x, "gam")) return(summary(x)$p.table)
+  co <- tryCatch(stats::coef(summary(x)), error = function(e) NULL)
+  estimated <- stats::coef(x)
+  if (!is.matrix(co) || ncol(co) < 2 || is.matrix(estimated) ||
+      nrow(co) != sum(!is.na(estimated))) {
+    stop("Cannot read one table of coefficients from an object of class <",
+         paste(class(x), collapse = "/"),
+         ">. Pass a data frame of estimates instead.", call. = FALSE)
+  }
+  aliased <- setdiff(names(estimated), rownames(co))
+  if (length(aliased)) {
+    message(length(aliased), " aliased term(s) in a rank-deficient fit were ",
+            "dropped: ", paste(aliased, collapse = ", "), ".")
+  }
+  co
+}
+
+#' A column of a results table as numbers
+#'
+#' as.numeric() would give the level codes of a factor.
+#' @noRd
+as_number <- function(v) {
+  as.numeric(if (is.factor(v)) as.character(v) else v)
+}
 
 # The columns the data-frame method reads as the lower and upper interval
 # limits, in order of preference.

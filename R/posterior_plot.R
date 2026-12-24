@@ -358,7 +358,7 @@ draws_to_long <- function(draws) {
   val_col <- intersect(c("value", ".value", "draw", "estimate"), names(draws))
   if (length(par_col) && length(val_col)) {
     long <- data.frame(parameter = as.character(draws[[par_col[1]]]),
-                       value = as.numeric(draws[[val_col[1]]]),
+                       value = as_number(draws[[val_col[1]]]),
                        stringsAsFactors = FALSE)
     return(long[!is.na(long$value), , drop = FALSE])
   }

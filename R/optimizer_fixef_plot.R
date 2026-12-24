@@ -172,7 +172,7 @@ allfit_to_long <- function(x) {
     out <- data.frame(
       optimizer = as.character(x[[opt[1]]]),
       term = as.character(x[[term[1]]]),
-      value = as.numeric(x[[val[1]]]),
+      value = as_number(x[[val[1]]]),
       stringsAsFactors = FALSE
     )
     return(out)

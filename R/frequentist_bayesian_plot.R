@@ -66,8 +66,9 @@
 #'   frequentist legend label, which helps when the title names the Bayesian
 #'   prior.
 #' @param vertical_line_at_x Position of the vertical reference line (`NA` to
-#'   omit).
-#' @param title,subtitle,x_lab Title, subtitle and x-axis label.
+#'   omit). With `exponentiate = TRUE` (see `...`), the default is 1.
+#' @param title,subtitle,x_lab Title, subtitle and x-axis label. With
+#'   `exponentiate = TRUE`, the default label names the ratio.
 #' @param caption Plot caption. The default (`NULL`) names the level of each
 #'   source's intervals. Pass `NA` to omit the caption.
 #' @param ... Further arguments passed to [compare_models()] on the summary
@@ -156,6 +157,12 @@ frequentist_bayesian_plot <- function(frequentist,
   if (is.matrix(bayesian)) bayesian <- as.data.frame(bayesian)
   args <- list(frequentist, bayesian)
   names(args) <- c(freq_label, bayes_label)
+  # Left to compare_models() unless given, so that exponentiate = TRUE has the
+  # ratio's name on the axis and the line at 1.
+  if (!missing(vertical_line_at_x)) {
+    args <- c(args, list(reference_line = vertical_line_at_x))
+  }
+  if (!missing(x_lab)) args <- c(args, list(x_lab = x_lab))
 
   p <- do.call(
     compare_models,
@@ -166,12 +173,10 @@ frequentist_bayesian_plot <- function(frequentist,
       interaction = interaction,
       facet = identical(scales, "free"),
       scales = scales,
-      reference_line = vertical_line_at_x,
       palette = depictr_palette(2),
       legend_title = NULL,
       title = title,
       subtitle = subtitle,
-      x_lab = x_lab,
       ...
     ))
   )
@@ -437,7 +442,8 @@ fbp_distribution <- function(frequentist, bayesian, conf_level, labels,
 #' @noRd
 fbp_caption <- function(caption, frequentist_text, bayesian_text) {
   if (is.null(caption)) {
-    return(paste(frequentist_text, bayesian_text, sep = "\n"))
+    text <- c(frequentist_text, bayesian_text)
+    return(if (length(text)) paste(text, collapse = "\n"))
   }
   if (length(caption) == 1 && is.na(caption)) return(NULL)
   caption
@@ -447,9 +453,14 @@ fbp_caption <- function(caption, frequentist_text, bayesian_text) {
 #'
 #' A table that holds interval limits of its own is drawn with them, at a level
 #' the table does not record. Any other limits are computed at `conf_level`,
-#' from a fitted model or from a table's standard errors.
+#' from a fitted model or from a table's standard errors. A table without
+#' either has no interval to describe.
 #' @noRd
 fbp_level_text <- function(source, x, conf_level, interval) {
+  if (is.data.frame(x)) {
+    est <- tidy_estimates(x, conf_level = conf_level)
+    if (!any(is.finite(est$conf.low) & is.finite(est$conf.high))) return(NULL)
+  }
   if (holds_intervals(x)) {
     return(sprintf("%s: intervals as supplied.", source))
   }

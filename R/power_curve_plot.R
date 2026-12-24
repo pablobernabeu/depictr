@@ -208,6 +208,19 @@ power_candidates <- c("power", "mean", "p")
 # precision curves. A tidy coefficient table names it `term`.
 group_candidates <- c("effect", "param", "term")
 
+# A column of `df` as numbers. A factor is read by its labels, not its codes, and
+# text that holds no number is refused by name.
+plain_number <- function(df, col) {
+  v <- df[[col]]
+  out <- suppressWarnings(as_number(v))
+  odd <- is.na(out) & !is.na(v)
+  if (any(odd) && !is.numeric(v)) {
+    stop("The column `", col, "` must hold numbers, and it holds '",
+         as.character(v[odd][1]), "'.", call. = FALSE)
+  }
+  out
+}
+
 #' @noRd
 powercurve_to_df <- function(x, n = rlang::quo(NULL),
                              power = rlang::quo(NULL),
@@ -236,8 +249,8 @@ powercurve_to_df <- function(x, n = rlang::quo(NULL),
     stop("Could not find sample-size and power columns in the data. ",
          "Name them with `n` and `power`.", call. = FALSE)
   }
-  out <- data.frame(n = as.numeric(df[[n_col]]),
-                    power = as.numeric(df[[power_col]]))
+  out <- data.frame(n = plain_number(df, n_col),
+                    power = plain_number(df, power_col))
 
   low <- resolve_var(df, lower, "lower")
   up  <- resolve_var(df, upper, "upper")
@@ -254,8 +267,10 @@ powercurve_to_df <- function(x, n = rlang::quo(NULL),
                           "conf.high"))
   }
   if (!is.na(low) && !is.na(up)) {
-    out$lower <- as.numeric(df[[low]])
-    out$upper <- as.numeric(df[[up]])
+    # A normal-approximation interval can pass 0 or 1, where the axis ends and
+    # would take the limit, and the band with it, out of the figure.
+    out$lower <- pmin(pmax(plain_number(df, low), 0), 1)
+    out$upper <- pmin(pmax(plain_number(df, up), 0), 1)
   }
 
   group_col <- resolve_var(df, group, "group")

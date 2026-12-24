@@ -15,7 +15,8 @@
 #'   with one row per group level and columns such as `level` or `group` for
 #'   the level, `estimate` for the estimate and either `conf.low` and
 #'   `conf.high` or `std.error` for the interval. An
-#'   optional `term` column facets the plot. A model may have several grouping
+#'   optional `term` column facets the plot, and so does a `group` column beside
+#'   `level` that names several grouping factors. A model may have several grouping
 #'   factors and several terms per factor, correlated or not. The forms
 #'   `(1 + x | g)`, `(1 + x || g)` and `(1 | g) + (0 + x | g)` are all drawn.
 #'   The intervals are the conditional modes plus or minus the normal quantile
@@ -107,7 +108,7 @@ ranef_from_df <- function(x, conf_level) {
   }
   out <- data.frame(
     level = as.character(x[[level_col[1]]]),
-    estimate = as.numeric(x[[est_col[1]]]),
+    estimate = as_number(x[[est_col[1]]]),
     stringsAsFactors = FALSE
   )
   low <- intersect(c("conf.low", "lower", "CI_2.5"), names(x))
@@ -115,10 +116,10 @@ ranef_from_df <- function(x, conf_level) {
   se  <- intersect(c("std.error", "se", "SE"), names(x))
   z <- stats::qnorm(1 - (1 - conf_level) / 2)
   if (length(low) && length(up)) {
-    out$conf.low <- as.numeric(x[[low[1]]])
-    out$conf.high <- as.numeric(x[[up[1]]])
+    out$conf.low <- as_number(x[[low[1]]])
+    out$conf.high <- as_number(x[[up[1]]])
   } else if (length(se)) {
-    s <- as.numeric(x[[se[1]]])
+    s <- as_number(x[[se[1]]])
     out$conf.low <- out$estimate - z * s
     out$conf.high <- out$estimate + z * s
   } else {
@@ -126,6 +127,25 @@ ranef_from_df <- function(x, conf_level) {
     out$conf.high <- NA_real_
   }
   out$facet <- if ("term" %in% names(x)) as.character(x[["term"]]) else "Random effect"
+  # Beside a level column, any of these names the grouping factor. Several
+  # factors get panels of their own, titled as for a fitted model.
+  factor_col <- setdiff(
+    intersect(c("grpvar", if (level_col[1] == "level") c("group", "grp")),
+              names(x)),
+    level_col[1]
+  )
+  if (length(factor_col)) {
+    g <- as.character(x[[factor_col[1]]])
+    if (length(unique(g)) > 1) {
+      out$facet <- if ("term" %in% names(x)) paste0(g, ": ", out$facet) else g
+    }
+  }
+  again <- duplicated(out[c("facet", "level")])
+  if (any(again)) {
+    stop("The level '", out$level[again][1], "' appears more than once in the ",
+         "panel '", out$facet[again][1], "'. Add a `term` column, or a `group` ",
+         "column beside `level`, that tells its rows apart.", call. = FALSE)
+  }
   out
 }
 

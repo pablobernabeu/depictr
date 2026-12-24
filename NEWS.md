@@ -120,6 +120,24 @@
   that would share a row, such as `size` and `b_size`, and a term that appears
   twice. The first showed two estimates as one, and the second failed with an
   unrelated error.
+* `tidy_estimates()` names the term of a `glm` with a single coefficient,
+  reports the aliased terms of a `glm` as it does for an `lm`, and puts the
+  outcome before each term of a multinomial model.
+* `tidy_estimates()` gives a robust fit from `MASS::rlm()` its Wald limits,
+  which were missing, and reads the coefficients of an `aov` fit and the
+  parametric terms of an 'mgcv' fit. It refuses a model with several responses
+  by its class.
+* Numbers stored as a factor are read by their labels in `tidy_estimates()`,
+  `power_curve_plot()`, `random_effects_plot()`, `posterior_plot()` and
+  `optimizer_fixef_plot()`. They were replaced by their level codes.
+* `power_curve_plot()` draws the band up to 0 or 1 when a limit passes it,
+  where the band had a gap.
+* `random_effects_plot()` gives each grouping factor of a data frame a panel of
+  its own when `group` stands beside `level`, and refuses a level that appears
+  twice in a panel.
+* `frequentist_bayesian_plot()` describes an interval in its caption only for a
+  source that has one. With `exponentiate = TRUE`, its axis names the ratio and
+  its reference line stands at 1.
 
 # depictr 0.4.0
 
