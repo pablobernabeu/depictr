@@ -79,7 +79,8 @@ timeseries_plot <- function(x, time = NULL, value = NULL, group = NULL,
     }
     df <- data.frame(time = x[[tcol]], value = x[[vcol]])
     df$series <- if (is.null(gcol)) "series" else x[[gcol]]
-    no_group <- is.na(df$series)
+    # As text, since a factor can also hold NA as a level (see addNA()).
+    no_group <- is.na(as.character(df$series))
     if (any(no_group)) {
       if (all(no_group)) {
         stop("`group` is missing for every observation.", call. = FALSE)
@@ -826,6 +827,8 @@ inv_box_cox <- function(z, lambda) {
 #' returned unchanged.
 #' @noRd
 reconcile_forecast_time <- function(fc_time, hist_time) {
+  # strptime() returns a date-time of this class.
+  if (inherits(fc_time, "POSIXlt")) fc_time <- as.POSIXct(fc_time)
   # Between a date and a date-time, the clock reading is what carries over.
   # as.Date() would read a date-time in UTC and could land a day out.
   if (inherits(hist_time, "Date") && inherits(fc_time, "POSIXct")) {

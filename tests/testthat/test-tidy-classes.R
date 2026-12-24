@@ -107,3 +107,34 @@ test_that("frequentist_bayesian_plot(exponentiate = TRUE) names the ratio", {
                                    x_lab = "OR")
   expect_identical(own$labels$x, "OR")
 })
+
+test_that("the outcome of a multinomial model is no part of an interaction", {
+  skip_if_not_installed("nnet")
+  skip_if_not_installed("broom")
+  fit <- nnet::multinom(education ~ stress * age, data = wellbeing_survey,
+                        trace = FALSE)
+  labels <- as.character(coefficient_plot(fit)$data$label)
+  expect_setequal(labels, c(
+    "postgraduate: stress", "postgraduate: age", "postgraduate: stress \u00d7 age",
+    "undergraduate: stress", "undergraduate: age", "undergraduate: stress \u00d7 age"))
+  expect_setequal(as.character(compare_models(a = fit, b = fit)$data$label), labels)
+  expect_true("postgraduate: Intercept" %in%
+                coefficient_plot(fit, intercept = TRUE)$data$label)
+  # A colon with a space on either side still joins two names.
+  expect_identical(format_terms(c("a:b", "a : b"), interaction = "asterisk"),
+                   c("a * b", "a  *  b"))
+})
+
+test_that("the gam part of a gamm() fit gives its parametric terms", {
+  skip_if_not_installed("mgcv")
+  fit <- mgcv::gamm(yield ~ s(rainfall) + fertiliser, data = crop_yield)$gam
+  expect_identical(tidy_estimates(fit)$term, c("(Intercept)", "fertiliser"))
+  expect_equal(tidy_estimates(fit)$estimate, unname(summary(fit)$p.table[, 1]))
+})
+
+test_that("vif_plot() shows no backticks inside an interaction", {
+  d <- transform(crop_yield, `soil pH` = soil_ph, check.names = FALSE)
+  p <- vif_plot(lm(yield ~ `soil pH` * rainfall, d))
+  expect_setequal(as.character(p$data$term),
+                  c("soil pH", "rainfall", "soil pH:rainfall"))
+})

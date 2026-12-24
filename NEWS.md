@@ -142,6 +142,18 @@
   it. A fill mapped to lines, or to points of the default shape, passed the
   colour checks although the figure was black, and a shape mapped to lines
   counted as redundant encoding.
+* `pca_plot()` and `scree_plot()` drop a column that does not vary, with a
+  message, as the clustering plots do. A constant column stopped them, and one
+  that is constant up to rounding error was scaled to full weight.
+* `survival_plot()` gives no log-rank test for the curves of a weighted
+  `coxph()` model, where it read the weights as numbers of subjects.
+* `qq_plot()` and `model_report()` draw a weighted fit made with `na.exclude`,
+  where they stopped with an error.
+* `timeseries_plot()` and `confusion_matrix_plot()` drop a missing group or
+  class that a factor holds as a level, with their usual message, where the
+  first joined it to another series and the second left it out without a word.
+  `timeseries_plot()` also accepts forecast times from `strptime()`.
+* `tidy_estimates()` reads the gam part of an `mgcv::gamm()` fit.
 
 # depictr 0.4.0
 

@@ -85,16 +85,22 @@ check_conf_level <- function(conf_level, allow_na = FALSE) {
 #' Is a vector constant, or constant up to rounding error?
 #'
 #' The standard deviation is judged against the size of the values, so the
-#' answer does not depend on the unit they are recorded in. The absolute floor
-#' catches a column of rounding errors around zero, such as the difference of
-#' two equal sums. A vector with an infinite value is not constant.
+#' answer does not depend on the unit they are recorded in. A column of nothing
+#' but rounding errors, such as the difference of two equal sums, varies around
+#' zero and is told by its grid: the errors are small multiples of one power of
+#' two, which measurements in a tiny unit never are. A vector with an infinite
+#' value is not constant.
 #' @param v A numeric vector.
 #' @noRd
 is_constant <- function(v) {
   v <- v[!is.na(v)]
   if (length(v) < 2) return(TRUE)
   s <- stats::sd(v)
-  is.finite(s) && s <= max(1e-12 * max(abs(v)), 1e-15)
+  top <- max(abs(v))
+  if (!is.finite(s) || !is.finite(top)) return(FALSE)
+  if (s <= 1e-12 * top) return(TRUE)
+  steps <- v / 2^(floor(log2(top)) - 16)
+  top < 1e-9 && all(steps == round(steps))
 }
 
 #' Test which of `cols` are constant

@@ -629,7 +629,10 @@ check_figure <- function(plot, width_cm = 17.78, render_width_cm = 17.78,
     # A name such as 'circle filled'. A single character is drawn as text.
     named <- nchar(shape) > 1 & !is.na(shape)
     code <- rep(NA_integer_, n)
-    code[named] <- ggplot2::translate_shape_string(shape[named])
+    # ggplot2 stops on an empty vector of names.
+    if (any(named)) {
+      code[named] <- ggplot2::translate_shape_string(shape[named])
+    }
     shape <- code
   }
   shape %in% 21:25

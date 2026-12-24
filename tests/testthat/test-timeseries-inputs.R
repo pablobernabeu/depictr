@@ -80,3 +80,23 @@ test_that("season labels may repeat", {
   labels <- strips$params$labeller(data.frame(season = as.character(1:12)))
   expect_equal(unlist(labels), initials, ignore_attr = TRUE)
 })
+
+test_that("a missing group held as a level is dropped with the usual message", {
+  d <- data.frame(t = rep(1:3, 2), v = c(1:3, 101:103),
+                  g = addNA(rep(c("a", NA), each = 3)))
+  expect_message(p <- timeseries_plot(d, t, v, g),
+                 "3 observation\\(s\\) with a missing group were dropped")
+  expect_equal(ggplot2::layer_data(p)$y, 1:3)
+  expect_message(
+    p <- confusion_matrix_plot(addNA(c("a", "b", NA)), c("a", "b", "a")),
+    "1 observation\\(s\\) with a missing actual or predicted class")
+  expect_equal(sum(p$data$Freq), 2)
+})
+
+test_that("forecast times from strptime() fall on the axis of the history", {
+  h <- data.frame(t = as.Date("2020-01-01") + 0:9, v = 1:10)
+  ahead <- data.frame(fit = 11:12)
+  ahead$time <- strptime(c("2020-01-11", "2020-01-12"), "%Y-%m-%d")
+  built <- ggplot2::ggplot_build(timeseries_plot(h, t, v, forecast = ahead))$data
+  expect_equal(max(unlist(lapply(built, `[[`, "x"))), as.numeric(as.Date("2020-01-12")))
+})

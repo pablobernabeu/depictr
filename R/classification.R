@@ -346,7 +346,9 @@ confusion_matrix_plot <- function(x, predicted = NULL, threshold = 0.5,
     }
     check_same_length(x, predicted, "predicted")
     lvls <- union(levels(as.factor(x)), levels(as.factor(predicted)))
-    keep <- !is.na(x) & !is.na(predicted)
+    lvls <- lvls[!is.na(lvls)]
+    # As text, since a factor can also hold NA as a level (see addNA()).
+    keep <- !is.na(as.character(x)) & !is.na(as.character(predicted))
     if (!all(keep)) {
       message(sum(!keep), " observation(s) with a missing actual or predicted ",
               "class were dropped.")

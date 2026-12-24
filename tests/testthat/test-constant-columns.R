@@ -41,3 +41,35 @@ test_that("a constant column does not stretch the heights of a dendrogram", {
   expect_error(suppressMessages(dendrogram_plot(data.frame(k = rep(1, 5)))),
                "non-zero variance")
 })
+
+test_that("a column of rounding errors is constant, and one in a tiny unit is not", {
+  d <- crop_yield[c("rainfall", "fertiliser", "yield")]
+  plain <- cluster_plot(d, k = 2, seed = 1)$labels$x
+  d$diff <- (d$rainfall + d$fertiliser + d$yield) -
+    (d$yield + d$fertiliser + d$rainfall)
+  expect_gt(max(abs(d$diff)), 0)
+  expect_message(p <- cluster_plot(d, k = 2, seed = 1),
+                 "dropping zero-variance column\\(s\\): diff")
+  expect_identical(p$labels$x, plain)
+  # Magnetic fields in tesla, and concentrations in moles per litre.
+  expect_false(is_constant(c(1.31, -0.87, 2.04, 0.12) * 1e-13))
+  expect_false(is_constant(c(120, 95, 101) * 1e-15))
+  expect_false(is_constant(c(0.25, 0.5)))
+  expect_true(is_constant(c(0, 0)))
+})
+
+test_that("pca_plot() and scree_plot() drop a column that does not vary", {
+  set.seed(1)
+  m <- matrix(rexp(90), 30)
+  d <- as.data.frame(m / rowSums(m))
+  share <- scree_plot(d)$data$variance
+  d$total <- rowSums(d)
+  expect_message(p <- scree_plot(d), "scree_plot\\(\\): dropping .*total")
+  expect_equal(p$data$variance, share)
+  d$total <- 1
+  expect_message(p <- pca_plot(d), "pca_plot\\(\\): dropping .*total")
+  expect_s3_class(p, "ggplot")
+  # Without scaling, such a column adds nothing and stays.
+  expect_no_message(pca_plot(d, scale = FALSE))
+  expect_error(suppressMessages(pca_plot(d[3:4])), "two numeric columns that vary")
+})

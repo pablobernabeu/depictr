@@ -158,6 +158,11 @@ tidy_estimates.merMod <- function(x, conf_level = 0.95, exponentiate = FALSE,
 tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
                                    ...) {
   check_exponentiate(exponentiate)
+  # The gam part of an mgcv::gamm() fit has the class 'gam' alone.
+  if (inherits(x, "gam")) {
+    return(tidy_estimates.glm(x, conf_level = conf_level,
+                              exponentiate = exponentiate, ...))
+  }
   if (requireNamespace("broom", quietly = TRUE)) {
     # broom tidies on the link scale here, and the data-frame method
     # exponentiates, so every class follows the same rule.
@@ -204,6 +209,16 @@ coefficient_table <- function(x) {
             "dropped: ", paste(aliased, collapse = ", "), ".")
   }
   co
+}
+
+#' Which terms are intercepts, under any of the names a source gives them
+#'
+#' A model with several outcomes has one for each, such as
+#' `postgraduate: (Intercept)`.
+#' @noRd
+is_intercept_term <- function(term) {
+  term %in% c("(Intercept)", "Intercept", "b_Intercept") |
+    grepl(": (Intercept)", term, fixed = TRUE)
 }
 
 #' A column of a results table as numbers

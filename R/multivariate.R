@@ -66,7 +66,8 @@ pca_plot <- function(x, cols = NULL, group = NULL, components = c(1, 2),
     if (length(cols) < 2) stop("Need at least two numeric columns.",
                                call. = FALSE)
     complete <- stats::complete.cases(x[cols])
-    pca <- stats::prcomp(x[complete, cols, drop = FALSE],
+    pca <- stats::prcomp(varying_columns(x[complete, cols, drop = FALSE],
+                                         scale, "pca_plot"),
                          scale. = scale, center = TRUE)
     if (!is.null(grp)) grp <- grp[complete]
   }
@@ -204,6 +205,22 @@ pca_group <- function(quo, data, n) {
   as.factor(value)
 }
 
+#' The columns of a principal component analysis that vary
+#'
+#' A constant column cannot be scaled to unit variance: prcomp() stops on one,
+#' and would scale the rounding errors of a nearly constant one to full weight.
+#' Such a column is dropped with the message of the clustering plots. Without
+#' scaling, it adds nothing and is kept.
+#' @noRd
+varying_columns <- function(data, scale, what) {
+  if (!isTRUE(scale)) return(data)
+  mat <- drop_constant_matrix_columns(as.matrix(data), what)
+  if (ncol(mat) < 2) {
+    stop("Need at least two numeric columns that vary.", call. = FALSE)
+  }
+  mat
+}
+
 #' Scree plot
 #'
 #' Shows the proportion of variance explained by each principal component, as
@@ -228,7 +245,9 @@ scree_plot <- function(x, cols = NULL, scale = TRUE, n = NULL, title = NULL) {
   } else {
     if (is.null(cols)) cols <- names(x)[vapply(x, is.numeric, logical(1))]
     else check_columns(x, cols)
-    pca <- stats::prcomp(x[stats::complete.cases(x[cols]), cols, drop = FALSE],
+    complete <- stats::complete.cases(x[cols])
+    pca <- stats::prcomp(varying_columns(x[complete, cols, drop = FALSE],
+                                         scale, "scree_plot"),
                          scale. = scale, center = TRUE)
   }
   ve <- (pca$sdev^2) / sum(pca$sdev^2)

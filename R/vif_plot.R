@@ -201,7 +201,8 @@ gvif_terms <- function(model) {
     gvif <- det(R[cols, cols, drop = FALSE]) *
       det(R[others, others, drop = FALSE]) / detR
     data.frame(
-      term = strip_backticks(term_labels[t]),
+      term = paste(strip_backticks(split_interaction(term_labels[t])),
+                   collapse = ":"),
       df = dfi,
       gvif = gvif,
       gvif_adj = gvif^(1 / (2 * dfi)),

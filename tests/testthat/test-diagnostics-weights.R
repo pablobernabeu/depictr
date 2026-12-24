@@ -60,3 +60,13 @@ test_that("the leverage guide of influence_plot() is twice the mean leverage", {
   expect_equal(influence_plot(fit)$layers[[2]]$data$xintercept,
                2 * mean(hatvalues(fit)))
 })
+
+test_that("qq_plot() draws the rows in the fit under na.exclude", {
+  set.seed(3)
+  d <- data.frame(x = c(rnorm(59), NA), w = rep(0:2, 20))
+  d$y <- rnorm(60)
+  fit <- lm(y ~ x, d, weights = w, na.action = na.exclude)
+  used <- lm(y ~ x, d[d$w > 0 & !is.na(d$x), ], weights = w)
+  expect_equal(qq_plot(fit)$data$sample, unname(rstandard(used)))
+  expect_s3_class(model_report(fit), "ggplot")
+})

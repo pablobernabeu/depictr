@@ -82,3 +82,24 @@ test_that("large medians and chi-squared values are not in scientific form", {
   expect_equal(format_three_digits(c(3.14159, 12.345, 100, 12000, 999.6)),
                c("3.14", "12.3", "100", "12000", "1000"))
 })
+
+test_that("the curves of a weighted Cox model get no log-rank test", {
+  skip_if_not_installed("survival")
+  set.seed(2)
+  d <- data.frame(t = rexp(90, 0.1), s = rbinom(90, 1, 0.7),
+                  g = rep(c("a", "b", "c"), 30))
+  curves <- function(w) {
+    d$w <- w
+    survival::survfit(survival::coxph(
+      survival::Surv(t, s) ~ survival::strata(g), data = d, weights = w))
+  }
+  expect_message(p <- survival_plot(curves(rep(4, 90)), logrank = TRUE), "weighted")
+  expect_null(p$labels$subtitle)
+  expect_no_message(p <- survival_plot(curves(rep(1, 90)), logrank = TRUE))
+  expect_false(is.null(p$labels$subtitle))
+})
+
+test_that("a median of two digits is not padded", {
+  p <- survival_plot(1:4, rep(1, 4), median_line = TRUE)
+  expect_identical(p$layers[[length(p$layers)]]$data$label, "median 2.5")
+})

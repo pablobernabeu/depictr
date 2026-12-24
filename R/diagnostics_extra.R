@@ -115,7 +115,7 @@ qq_plot <- function(x, colour = depictr_brand(), title = NULL,
                     band_fill = depictr_reference(), seed = NULL) {
   band_type <- match.arg(band_type)
   if (inherits(x, "lm")) {
-    vals <- stats::rstandard(x)
+    vals <- stats::rstandard(rows_in_fit(x)$model)
     y_lab <- y_lab %||% "Standardised residuals"
   } else {
     if (!is.numeric(x)) stop("`x` must be numeric or a model.", call. = FALSE)

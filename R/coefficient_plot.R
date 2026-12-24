@@ -170,7 +170,7 @@ coefficient_plot <- function(x,
 
   intercept_dropped <- FALSE
   if (!intercept) {
-    is_intercept <- est$term %in% c("(Intercept)", "Intercept", "b_Intercept")
+    is_intercept <- is_intercept_term(est$term)
     intercept_dropped <- any(is_intercept)
     est <- est[!is_intercept, , drop = FALSE]
   }

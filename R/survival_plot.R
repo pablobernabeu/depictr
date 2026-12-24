@@ -606,8 +606,12 @@ km_from_survfit <- function(sf, conf_level, conf_type = "log-log") {
 
   curve <- do.call(rbind, curves)
   censor <- if (length(censors)) do.call(rbind, censors) else empty_censor()
+  # The curves of a weighted Cox model name no weights in their own call. An
+  # observation ends in one event or one censoring at most, so more of these
+  # than observations are weighted counts.
   weighted <- !is.null(sf$call$weights) ||
-    any(c(sf$n.event, sf$n.risk) %% 1 != 0)
+    any(c(sf$n.event, sf$n.risk) %% 1 != 0) ||
+    sum(sf$n.event, sf$n.censor) > sum(sf$n)
   list(curve = curve, censor = censor, counts = counts, weighted = weighted)
 }
 
@@ -744,9 +748,10 @@ format_median <- function(x) format_three_digits(x)
 #' The "g" format alone would turn 1045 into 1.04e+03.
 #' @noRd
 format_three_digits <- function(x) {
-  ifelse(!is.na(x) & abs(x) >= 99.95,
-         formatC(x, digits = 0, format = "f"),
-         formatC(x, digits = 3, format = "g"))
+  # formatC() pads a shorter number with a space under some versions of R.
+  trimws(ifelse(!is.na(x) & abs(x) >= 99.95,
+                formatC(x, digits = 0, format = "f"),
+                formatC(x, digits = 3, format = "g")))
 }
 
 # ---- number at risk --------------------------------------------------------

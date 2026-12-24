@@ -53,3 +53,13 @@ test_that("a shape or line type that a layer does not draw is not redundant", {
     measured(base + shape + linetype + ggplot2::geom_line() + ggplot2::geom_point()), 2
   )
 })
+
+test_that("points drawn as a single character can be audited", {
+  p <- ggplot2::ggplot(crop_yield, ggplot2::aes(rainfall, yield, colour = treatment))
+  for (shape in c("+", ".", "a")) {
+    expect_s3_class(check_figure(p + ggplot2::geom_point(shape = shape)), "data.frame")
+  }
+  p <- p + ggplot2::geom_point(ggplot2::aes(shape = treatment)) +
+    ggplot2::scale_shape_manual(values = c("a", "b"))
+  expect_s3_class(check_figure(p), "data.frame")
+})
