@@ -79,6 +79,15 @@ timeseries_plot <- function(x, time = NULL, value = NULL, group = NULL,
     }
     df <- data.frame(time = x[[tcol]], value = x[[vcol]])
     df$series <- if (is.null(gcol)) "series" else x[[gcol]]
+    no_group <- is.na(df$series)
+    if (any(no_group)) {
+      if (all(no_group)) {
+        stop("`group` is missing for every observation.", call. = FALSE)
+      }
+      message(sum(no_group),
+              " observation(s) with a missing group were dropped.")
+      df <- df[!no_group, , drop = FALSE]
+    }
     x_lab <- x_lab %||% tcol
     y_lab <- y_lab %||% vcol
   } else if (NCOL(x) > 1) {
@@ -95,11 +104,24 @@ timeseries_plot <- function(x, time = NULL, value = NULL, group = NULL,
       stop("`x` must be a ts, a numeric vector or matrix, or a data frame.",
            call. = FALSE)
     }
+    if (!is.null(time) && length(time) != length(x)) {
+      stop("`time` must have one entry per value of `x` (", length(x),
+           "), not ", length(time), ".", call. = FALSE)
+    }
     tv <- if (!is.null(time)) time else seq_along(x)
     df <- data.frame(time = tv, value = as.numeric(x), series = "series")
     x_lab <- x_lab %||% "Time"
   }
   y_lab <- y_lab %||% "Value"
+  # A value without a time has no place on the axis, nor in a moving average.
+  undated <- is.na(df$time)
+  if (any(undated)) {
+    if (all(undated)) {
+      stop("`time` is missing for every observation.", call. = FALSE)
+    }
+    message(sum(undated), " observation(s) with a missing time were dropped.")
+    df <- df[!undated, , drop = FALSE]
+  }
   # A factor keeps the order of its levels, which sets the legend and the
   # colours, without the levels no row uses. Anything else is ordered by first
   # appearance.
@@ -248,6 +270,9 @@ acf_plot <- function(x, lag_max = NULL, type = c("correlation", "partial"),
     warning("Series has interior missing values; the ", type,
             " is computed pairwise (na.action = na.pass).", call. = FALSE)
   }
+  # Missing values at the ends hold no place between observations. acf() would
+  # count them in the length that sets the bounds and the number of lags.
+  if (length(obs)) v <- v[seq.int(obs[1], obs[length(obs)])]
   if (type == "partial") {
     a <- stats::pacf(v, lag.max = lag_max, plot = FALSE,
                      na.action = stats::na.pass)
@@ -282,7 +307,9 @@ acf_plot <- function(x, lag_max = NULL, type = c("correlation", "partial"),
 #'   is refused. Missing values at either end are trimmed, and a missing value
 #'   inside the series is an error.
 #' @param frequency Number of observations per period, such as 12 for monthly
-#'   data. Taken from `x` when it is a `ts`.
+#'   data. Taken from `x` when it is a `ts`. A frequency that is not a whole
+#'   number, such as 365.25 / 7 for weekly data, is rounded down, with a
+#'   message.
 #' @param method `"stl"` (loess-based, Cleveland et al., 1990) or
 #'   `"classical"` ([stats::decompose()]). STL needs more than two full cycles
 #'   of data, and classical decomposition at least two.
@@ -349,7 +376,9 @@ decompose_plot <- function(x, frequency = NULL,
          call. = FALSE)
   }
   x <- trim_missing_ends(x, "plotting")
+  # The axis keeps the times of the series as given.
   tt <- as.numeric(stats::time(x))
+  x <- whole_frequency(x)
 
   if (method == "stl") {
     check_stl_length(length(x), stats::frequency(x),
@@ -426,7 +455,7 @@ decompose_plot <- function(x, frequency = NULL,
 #' that repeats unchanged in every cycle (Cleveland et al., 1990). The
 #' seasonally adjusted series, the data minus that component, is forecast with a
 #' random walk with drift, and the last cycle of the seasonal component is added
-#' back. The result reproduces
+#' back. For a whole frequency, the result reproduces
 #' `forecast::stlf(x, method = "rwdrift", s.window = "periodic")`.
 #'
 #' The prediction interval at horizon `h` is `fit +/- z * sigma_h`, with
@@ -458,7 +487,8 @@ decompose_plot <- function(x, frequency = NULL,
 #'   multivariate `ts` or a matrix with several columns is refused.
 #' @param h Forecast horizon: the number of future steps (a positive integer).
 #' @param frequency Number of observations per period. Taken from `x` when it
-#'   is a `ts`.
+#'   is a `ts`. A frequency that is not a whole number, such as 365.25 / 7 for
+#'   weekly data, is rounded down, with a message.
 #' @param level Prediction-interval coverage (a single number strictly between 0
 #'   and 1).
 #' @param lambda Optional Box-Cox transformation parameter. `NULL`, the default,
@@ -510,14 +540,17 @@ ts_forecast <- function(x, h = 12, frequency = NULL, level = 0.95,
       (!is.numeric(lambda) || length(lambda) != 1 || !is.finite(lambda))) {
     stop("`lambda` must be NULL or a single finite number.", call. = FALSE)
   }
-  freq <- stats::frequency(x)
-  if (freq < 2) {
+  if (stats::frequency(x) < 2) {
     stop("`ts_forecast()` needs a seasonal series (frequency >= 2).",
          call. = FALSE)
   }
   # The trimmed series keeps its times, so the forecast starts after the last
   # observation.
   x <- trim_missing_ends(x, "forecasting")
+  delta <- stats::deltat(x)
+  last_time <- as.numeric(stats::time(x))[length(x)]
+  x <- whole_frequency(x)
+  freq <- stats::frequency(x)
   n <- length(x)
   check_stl_length(n, freq, "to forecast")
 
@@ -560,8 +593,6 @@ ts_forecast <- function(x, h = 12, frequency = NULL, level = 0.95,
     upr <- inv_box_cox(upr, lambda)
   }
 
-  delta <- stats::deltat(x)
-  last_time <- as.numeric(stats::time(x))[n]
   data.frame(time = last_time + delta * hh, fit = fit, lwr = lwr, upr = upr)
 }
 
@@ -795,6 +826,14 @@ inv_box_cox <- function(z, lambda) {
 #' returned unchanged.
 #' @noRd
 reconcile_forecast_time <- function(fc_time, hist_time) {
+  # Between a date and a date-time, the clock reading is what carries over.
+  # as.Date() would read a date-time in UTC and could land a day out.
+  if (inherits(hist_time, "Date") && inherits(fc_time, "POSIXct")) {
+    return(as.Date(format(fc_time, "%Y-%m-%d")))
+  }
+  if (inherits(hist_time, "POSIXct") && inherits(fc_time, "Date")) {
+    return(as.POSIXct(format(fc_time), tz = attr(hist_time, "tzone") %||% ""))
+  }
   if (inherits(hist_time, "Date") && !inherits(fc_time, "Date")) {
     return(decimal_year_to_date(as.numeric(fc_time)))
   }

@@ -86,7 +86,12 @@ seasonal_plot <- function(x, frequency = NULL,
       )
     }
     p <- p +
-      ggplot2::facet_wrap(~ season, nrow = 1, strip.position = "bottom") +
+      ggplot2::facet_wrap(
+        ~ season, nrow = 1, strip.position = "bottom",
+        labeller = ggplot2::as_labeller(
+          stats::setNames(attr(df, "season_labels"), levels(df$season))
+        )
+      ) +
       ggplot2::scale_x_continuous(breaks = scales_pretty_int) +
       ggplot2::labs(x = x_lab, y = y_lab, title = title) +
       theme_depictr(grid = "y") +
@@ -141,33 +146,12 @@ ts_seasonal_frame <- function(x, frequency = NULL, season_labels = NULL) {
     }
     x <- stats::ts(as.numeric(x), frequency = frequency)
   }
-  freq <- stats::frequency(x)
-  # ts() takes a frequency within ts.eps of a whole number for that number,
-  # but a ts whose tsp was set directly can still carry one such as
-  # 12.0000001. cycle() would then count past the twelfth season, so the
-  # series is rebuilt at the whole number, from the same start. The Python
-  # twin reads a period the same way.
-  nearest <- round(freq)
-  if (freq != nearest && abs(freq - nearest) < getOption("ts.eps", 1e-5)) {
-    x <- stats::ts(as.numeric(x), start = stats::tsp(x)[1L],
-                   frequency = nearest)
-    freq <- nearest
-  }
-  if (freq < 2) {
+  if (round(stats::frequency(x), 4) < 2) {
     stop("A seasonal plot needs a seasonal series (frequency >= 2).",
          call. = FALSE)
   }
-  # cycle() numbers the seasons of a frequency such as 365.25 / 7 from 1 to
-  # 53, so no set of labels can name them. stl() takes the whole part of the
-  # frequency and counts its seasons from the first observation, and so does
-  # the plot.
-  if (freq != floor(freq)) {
-    whole <- floor(freq)
-    message("Frequency ", format(freq, digits = 7), " is not a whole number; ",
-            "using ", whole, " seasons per cycle, as stl() does.")
-    x <- stats::ts(as.numeric(x), frequency = whole)
-    freq <- whole
-  }
+  x <- whole_frequency(x)
+  freq <- stats::frequency(x)
 
   value <- as.numeric(x)
   n <- length(value)
@@ -182,10 +166,14 @@ ts_seasonal_frame <- function(x, frequency = NULL, season_labels = NULL) {
          ").", call. = FALSE)
   }
 
+  # Labels that repeat, such as the initials of the months, cannot be the levels
+  # of a factor, so the season numbers are, and the plot puts the labels on them.
+  lev <- if (anyDuplicated(labs)) seq_len(freq) else labs
+
   df <- data.frame(
     value = value,
     season_idx = season_idx,
-    season = factor(labs[season_idx], levels = labs),
+    season = factor(lev[season_idx], levels = lev),
     cycle = cycle_num,
     cycle_f = factor(cycle_num, levels = sort(unique(cycle_num)), ordered = TRUE),
     stringsAsFactors = FALSE
@@ -193,6 +181,37 @@ ts_seasonal_frame <- function(x, frequency = NULL, season_labels = NULL) {
   attr(df, "frequency") <- freq
   attr(df, "season_labels") <- labs
   df
+}
+
+#' A series at a whole frequency
+#'
+#' ts() takes a frequency within ts.eps of a whole number for that number, but a
+#' ts whose tsp was set directly can still carry one such as 12.0000001. cycle()
+#' would then count past the twelfth season, so the series is rebuilt at the
+#' whole number, from the same start. The Python twin reads a period the same
+#' way.
+#'
+#' cycle() numbers the seasons of a frequency such as 365.25 / 7 from 1 to 53, so
+#' no set of labels can name them, and the periodic branch of stl() averages the
+#' seasonal component over these numbers, which leaves a staircase in its place.
+#' stl() takes the whole part of the frequency for its loess fits and counts its
+#' seasons from the first observation, and so does the series returned here.
+#' @param x A `ts` holding one series.
+#' @return `x` itself when its frequency is whole, and otherwise a `ts` of the
+#'   same values, which starts at 1 when the frequency was rounded down.
+#' @noRd
+whole_frequency <- function(x) {
+  freq <- stats::frequency(x)
+  nearest <- round(freq)
+  if (freq == nearest) return(x)
+  if (abs(freq - nearest) < getOption("ts.eps", 1e-5)) {
+    return(stats::ts(as.numeric(x), start = stats::tsp(x)[1L],
+                     frequency = nearest))
+  }
+  whole <- floor(freq)
+  message("Frequency ", format(freq, digits = 7), " is not a whole number; ",
+          "using ", whole, " seasons per cycle, as stl() does.")
+  stats::ts(as.numeric(x), frequency = whole)
 }
 
 #' Default season labels for a given frequency

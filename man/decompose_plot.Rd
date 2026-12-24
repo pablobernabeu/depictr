@@ -22,7 +22,9 @@ is refused. Missing values at either end are trimmed, and a missing value
 inside the series is an error.}
 
 \item{frequency}{Number of observations per period, such as 12 for monthly
-data. Taken from \code{x} when it is a \code{ts}.}
+data. Taken from \code{x} when it is a \code{ts}. A frequency that is not a whole
+number, such as 365.25 / 7 for weekly data, is rounded down, with a
+message.}
 
 \item{method}{\code{"stl"} (loess-based, Cleveland et al., 1990) or
 \code{"classical"} (\code{\link[stats:decompose]{stats::decompose()}}). STL needs more than two full cycles

@@ -76,6 +76,23 @@
 * `raincloud_plot()` draws its box from the quartiles that `outlier_plot()` and
   `ggplot2::geom_boxplot()` use, where it used Tukey's hinges, so that the two
   plots agree on which values lie beyond the whiskers.
+* `decompose_plot()` and `ts_forecast()`, and so `timeseries_plot(forecast =
+  )`, round a frequency that is not a whole number down, with a message, as
+  `seasonal_plot()` does. With the usual 365.25 / 7 for weekly data, the
+  seasonal component was a staircase and the forecast missed the season.
+* `timeseries_plot()` refuses a `time` vector whose length differs from that of
+  the series, where it recycled the shorter of the two.
+* `timeseries_plot()` drops the rows with a missing group or time, with a
+  message. The former were joined to the only named group, or drawn with their
+  raw values as the moving average, and the value of the latter entered the
+  average of the last dated points.
+* `acf_plot()` leaves missing values at the ends out of the length that sets
+  its significance bounds and its number of lags, where they made the bounds
+  too narrow.
+* `timeseries_plot()` accepts a date-time forecast over a `Date` history, and
+  the reverse, where it stopped.
+* `seasonal_plot()` accepts repeated `season_labels`, such as the initials of
+  the months, where it stopped.
 
 # depictr 0.4.0
 
