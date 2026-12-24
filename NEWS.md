@@ -159,6 +159,13 @@
   gives them by default from version 4.6.0 and gave deviance residuals before,
   so the same figure differed between versions of R. It changes under R 4.5 and
   earlier. The help pages said deviance residuals.
+* `interaction_plot()` shows a numeric moderator at its observed values where
+  the estimation sample holds three or fewer, as the Python package shows every
+  one. A balanced 0/1 variable got a third line at 0.5, which nobody can have.
+  Give `moderator_values` to choose others.
+* `pca_plot()` leaves a numeric `group` out of the columns it analyses by
+  default, as the Python package does. The groups entered the components they
+  were meant to explain. Name the column in `cols` to keep it.
 
 # depictr 0.4.0
 

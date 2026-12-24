@@ -114,3 +114,15 @@ test_that("dates, date-times and durations are swept as continuous predictors", 
   expect_s3_class(model_report(m), "patchwork")
   expect_identical(model_report(m)[[2]]$labels$title, "Effect of day")
 })
+
+test_that("a moderator with three values or fewer is shown at each of them", {
+  d <- transform(crop_yield, dose = rep(0:1, length.out = nrow(crop_yield)),
+                 step = rep(1:3, length.out = nrow(crop_yield)))
+  shown <- function(moderator) {
+    fit <- lm(reformulate(c("rainfall", moderator), "yield"), d)
+    levels(factor(interaction_plot(fit, "rainfall", moderator)$data[[moderator]]))
+  }
+  expect_identical(shown("dose"), c("0", "1"))
+  expect_identical(shown("step"), c("1", "2", "3"))
+  expect_length(shown("fertiliser"), 3L)
+})

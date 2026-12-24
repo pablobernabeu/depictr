@@ -29,9 +29,10 @@ string given in the same way as \code{predictor}. It must be a different
 variable.}
 
 \item{moderator_values}{For a numeric moderator, the values to show, on the
-variable's own scale. Defaults to the 10th, 50th and 90th percentiles in
-the estimation sample. Percentiles that coincide are shown once, and when
-all three do, the minimum and the maximum are shown.}
+variable's own scale. Defaults to the observed values where the estimation
+sample holds three or fewer, as a 0/1 variable does, and otherwise to its
+10th, 50th and 90th percentiles. Percentiles that coincide are shown once,
+and when all three do, the minimum and the maximum are shown.}
 
 \item{conf_level}{Confidence level for the bands and intervals, a single
 number strictly between 0 and 1.}

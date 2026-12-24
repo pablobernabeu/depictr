@@ -123,9 +123,10 @@ effects_plot <- function(model, predictor, conf_level = 0.95, n = 100,
 #'   string given in the same way as `predictor`. It must be a different
 #'   variable.
 #' @param moderator_values For a numeric moderator, the values to show, on the
-#'   variable's own scale. Defaults to the 10th, 50th and 90th percentiles in
-#'   the estimation sample. Percentiles that coincide are shown once, and when
-#'   all three do, the minimum and the maximum are shown.
+#'   variable's own scale. Defaults to the observed values where the estimation
+#'   sample holds three or fewer, as a 0/1 variable does, and otherwise to its
+#'   10th, 50th and 90th percentiles. Percentiles that coincide are shown once,
+#'   and when all three do, the minimum and the maximum are shown.
 #' @param conf_level Confidence level for the bands and intervals, a single
 #'   number strictly between 0 and 1.
 #' @param n Number of points across the range of a numeric focal predictor.
@@ -530,11 +531,14 @@ grid_values <- function(x, categorical, n = 100) {
 
 #' The default values of a continuous moderator
 #'
-#' Its 10th, 50th and 90th percentiles. An unbalanced 0/1 variable or a count
-#' ties some of them, and a tied value would make two curves of one.
+#' Its observed values where there are three or fewer, since a 0/1 variable has
+#' no value between. Otherwise its 10th, 50th and 90th percentiles. A count ties
+#' some of them, and a tied value would make two curves of one.
 #' @noRd
 typical_spread <- function(x) {
   num <- as.numeric(x)
+  observed <- sort(unique(num))
+  if (length(observed) <= 3L) return(as_like(observed, x))
   q <- unique(stats::quantile(num, c(0.1, 0.5, 0.9), na.rm = TRUE,
                               names = FALSE))
   if (length(q) < 2L) q <- unique(range(num, na.rm = TRUE))

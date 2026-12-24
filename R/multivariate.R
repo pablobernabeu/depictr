@@ -23,7 +23,7 @@
 #'
 #' @param x A data frame or a [stats::prcomp()] object.
 #' @param cols When `x` is a data frame, the numeric columns to analyse (by
-#'   default, all numeric columns).
+#'   default, all numeric columns but the one given as `group`).
 #' @param group Optional grouping variable mapped to colour. When `x` is a data
 #'   frame, give a column of `x`, unquoted or as a string, or a vector with one
 #'   value per row of `x`. Rows with missing values count, although the
@@ -61,8 +61,12 @@ pca_plot <- function(x, cols = NULL, group = NULL, components = c(1, 2),
     if (!is.data.frame(x)) stop("`x` must be a data frame or prcomp object.",
                                 call. = FALSE)
     grp <- pca_group(group, data = x, n = nrow(x))
-    if (is.null(cols)) cols <- names(x)[vapply(x, is.numeric, logical(1))]
-    else check_columns(x, cols)
+    if (is.null(cols)) {
+      cols <- setdiff(names(x)[vapply(x, is.numeric, logical(1))],
+                      attr(grp, "column"))
+    } else {
+      check_columns(x, cols)
+    }
     if (length(cols) < 2) stop("Need at least two numeric columns.",
                                call. = FALSE)
     complete <- stats::complete.cases(x[cols])
@@ -162,7 +166,8 @@ pca_plot <- function(x, cols = NULL, group = NULL, components = c(1, 2),
 #' @param quo The quosure of `group`.
 #' @param data The data frame, or `NULL` when `x` is a prcomp object.
 #' @param n The number of observations: the rows of `data`, or of the scores.
-#' @return `NULL`, or a factor of length `n`.
+#' @return `NULL`, or a factor of length `n`. Its attribute `column` names the
+#'   column of `data` it came from, if any.
 #' @noRd
 pca_group <- function(quo, data, n) {
   if (rlang::quo_is_null(quo)) return(NULL)
@@ -170,7 +175,7 @@ pca_group <- function(quo, data, n) {
   if (rlang::is_symbol(expr)) {
     name <- rlang::as_string(expr)
     if (!is.null(data) && name %in% names(data)) {
-      return(as.factor(data[[name]]))
+      return(structure(as.factor(data[[name]]), column = name))
     }
     known <- rlang::env_has(rlang::quo_get_env(quo), name, inherit = TRUE)
     value <- if (known) rlang::eval_tidy(quo) else name
@@ -191,7 +196,7 @@ pca_group <- function(quo, data, n) {
       stop("Column `", value, "` (argument `group`) not found in the data.",
            call. = FALSE)
     }
-    return(as.factor(data[[value]]))
+    return(structure(as.factor(data[[value]]), column = value))
   }
   if (length(value) != n) {
     has <- if (is.null(data)) {

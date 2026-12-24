@@ -200,3 +200,14 @@ test_that("vif_plot() and pr_curve_plot() work", {
   ap <- attr(p, "average_precision")
   expect_true(ap >= 0 && ap <= 1)
 })
+
+test_that("pca_plot() leaves a numeric group out of its default columns", {
+  d <- crop_yield[c("rainfall", "fertiliser", "yield")]
+  scores <- pca_plot(d)$data[c("PCx", "PCy")]
+  d$site <- rep(1:4, length.out = nrow(d))
+  expect_equal(pca_plot(d, group = site)$data[c("PCx", "PCy")], scores)
+  expect_equal(pca_plot(d, group = "site")$data[c("PCx", "PCy")], scores)
+  # Named in `cols`, it is analysed as any other column.
+  named <- pca_plot(d, cols = names(d), group = "site")$data
+  expect_false(isTRUE(all.equal(named[c("PCx", "PCy")], scores)))
+})
