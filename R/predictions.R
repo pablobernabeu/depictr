@@ -71,31 +71,34 @@ effects_plot <- function(model, predictor, conf_level = 0.95, n = 100,
   check_conf_level(conf_level)
   raw <- model_raw_data(model)
   predictor <- resolve_predictor(predictor, raw, "predictor")
+  focal <- raw$data[[predictor]]
   is_factor <- predictor %in% raw$categorical
-  values <- grid_values(raw$data[[predictor]], is_factor, n)
+  values <- grid_values(focal, is_factor, n)
 
   grid <- model_predict_grid(model, stats::setNames(list(values), predictor),
                              conf_level, raw = raw)
-  x_lab <- x_lab %||% predictor
+  x_col <- focal_column(predictor)
+  grid[[x_col]] <- focal_axis(attr(grid, "vary")[[predictor]], is_factor, values)
+  x_lab <- x_lab %||% duration_title(focal, predictor)
   y_lab <- y_lab %||% prediction_label(grid)
 
   if (is_factor) {
-    grid[[predictor]] <- factor(grid[[predictor]], levels = values)
-    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[predictor]],
+    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[x_col]],
                                             y = .data$fit)) +
       ggplot2::geom_pointrange(
         ggplot2::aes(ymin = .data$lwr, ymax = .data$upr),
         colour = colour, linewidth = 0.7, size = 0.5
       )
   } else {
-    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[predictor]],
+    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[x_col]],
                                             y = .data$fit)) +
       ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$lwr, ymax = .data$upr),
                            fill = colour, alpha = 0.18) +
       ggplot2::geom_line(colour = colour, linewidth = 0.9)
     if (rug) {
       p <- p + ggplot2::geom_rug(
-        data = raw$data, ggplot2::aes(x = .data[[predictor]]),
+        data = data.frame(.x = focal_axis(focal, FALSE)),
+        ggplot2::aes(x = .data$.x),
         sides = "b", alpha = 0.3, inherit.aes = FALSE
       )
     }
@@ -121,7 +124,8 @@ effects_plot <- function(model, predictor, conf_level = 0.95, n = 100,
 #'   variable.
 #' @param moderator_values For a numeric moderator, the values to show, on the
 #'   variable's own scale. Defaults to the 10th, 50th and 90th percentiles in
-#'   the estimation sample.
+#'   the estimation sample. Percentiles that coincide are shown once, and when
+#'   all three do, the minimum and the maximum are shown.
 #' @param conf_level Confidence level for the bands and intervals, a single
 #'   number strictly between 0 and 1.
 #' @param n Number of points across the range of a numeric focal predictor.
@@ -146,16 +150,18 @@ interaction_plot <- function(model, predictor, moderator,
     stop("`predictor` and `moderator` name the same variable, `", predictor,
          "`.", call. = FALSE)
   }
+  focal <- raw$data[[predictor]]
   focal_factor <- predictor %in% raw$categorical
-  focal_values <- grid_values(raw$data[[predictor]], focal_factor, n)
+  focal_values <- grid_values(focal, focal_factor, n)
 
   modr <- raw$data[[moderator]]
-  mod_values <- if (moderator %in% raw$categorical) {
+  mod_factor <- moderator %in% raw$categorical
+  mod_values <- if (mod_factor) {
     grid_values(modr, TRUE)
   } else if (!is.null(moderator_values)) {
-    moderator_values
+    unique(moderator_values)
   } else {
-    stats::quantile(modr, c(0.1, 0.5, 0.9), na.rm = TRUE, names = FALSE)
+    typical_spread(modr)
   }
 
   grid <- model_predict_grid(
@@ -163,27 +169,31 @@ interaction_plot <- function(model, predictor, moderator,
     stats::setNames(list(focal_values, mod_values), c(predictor, moderator)),
     conf_level, raw = raw
   )
-  grid$.mod <- factor(format(grid[[moderator]]),
-                      levels = format(mod_values))
+  vary <- attr(grid, "vary")
+  x_col <- focal_column(predictor)
+  grid[[x_col]] <- focal_axis(vary[[predictor]], focal_factor, focal_values)
+  grid$.mod <- factor(match(as.character(vary[[moderator]]),
+                            as.character(mod_values)),
+                      levels = seq_along(mod_values),
+                      labels = distinct_format(mod_values))
   # The moderator levels are encoded by colour. Use the canonical depictr
   # scales so the palette is sourced in one place; an explicit `palette`
   # override (a vector of colours) is honoured by slicing it per request.
   pal <- palette %||% depictr_palette(length(mod_values))
   pal_fun <- function(k) pal[seq_len(k)]
-  x_lab <- x_lab %||% predictor
+  x_lab <- x_lab %||% duration_title(focal, predictor)
   y_lab <- y_lab %||% prediction_label(grid)
 
   if (focal_factor) {
-    grid[[predictor]] <- factor(grid[[predictor]], levels = focal_values)
-    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[predictor]],
-                                            y = .data$fit, colour = .data$.mod)) +
+    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[x_col]], y = .data$fit,
+                                            colour = .data$.mod)) +
       ggplot2::geom_pointrange(
         ggplot2::aes(ymin = .data$lwr, ymax = .data$upr),
         position = ggplot2::position_dodge(width = 0.4), linewidth = 0.7
       )
   } else {
-    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[predictor]],
-                                            y = .data$fit, colour = .data$.mod))
+    p <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[x_col]], y = .data$fit,
+                                            colour = .data$.mod))
     if (band) {
       p <- p + ggplot2::geom_ribbon(
         ggplot2::aes(ymin = .data$lwr, ymax = .data$upr, fill = .data$.mod),
@@ -283,7 +293,7 @@ model_raw_data <- function(model) {
   offset_vars <- intersect(offset_vars, names(data))
 
   categorical <- names(data)[vapply(names(data), function(v) {
-    !is.numeric(data[[v]]) || enters_through_factor(v, term_exprs)
+    !is_continuous(data[[v]]) || enters_through_factor(v, term_exprs)
   }, logical(1))]
 
   has_offset <- length(offsets) > 0L || !is.null(call_offset)
@@ -408,7 +418,7 @@ model_frame_mismatch <- function(raw, tt, mf, cols = NULL, call_offset = NULL) {
 #'   single row cannot be rebuilt at all.
 #' @noRd
 grid_unsafe_terms <- function(data, tt, mf, cols) {
-  extremes <- lapply(Filter(is.numeric, data), function(x) {
+  extremes <- lapply(Filter(is_continuous, data), function(x) {
     c(which.min(x), which.max(x))
   })
   rows <- unique(c(1L, unlist(extremes, use.names = FALSE)))
@@ -491,16 +501,74 @@ resolve_predictor <- function(name, raw, arg) {
        paste(raw$predictors, collapse = ", "), ".", call. = FALSE)
 }
 
+#' Numbers in the class of the variable they were computed from
+#'
+#' A date, a date-time or a duration is swept and averaged as the number it
+#' stores, then given back its class, time zone and units, which predict() and
+#' the axis need.
+#' @noRd
+as_like <- function(values, x) {
+  if (is.numeric(x)) return(values)
+  keep <- attributes(x)[c("class", "tzone", "units")]
+  attributes(values) <- keep[!vapply(keep, is.null, logical(1))]
+  values
+}
+
 #' The values a focal variable takes in the grid
 #'
-#' A sweep across the observed range of a numeric variable, and otherwise each
-#' level, or each value of a numeric variable that enters through factor().
+#' A sweep across the observed range of a continuous variable, dates and
+#' durations included, and otherwise each level, or each value of a numeric
+#' variable that enters through factor().
 #' @noRd
 grid_values <- function(x, categorical, n = 100) {
   if (!categorical) {
-    return(seq(min(x, na.rm = TRUE), max(x, na.rm = TRUE), length.out = n))
+    ends <- range(as.numeric(x), na.rm = TRUE)
+    return(as_like(seq(ends[1], ends[2], length.out = n), x))
   }
   if (is.numeric(x)) sort(unique(x[!is.na(x)])) else levels(as.factor(x))
+}
+
+#' The default values of a continuous moderator
+#'
+#' Its 10th, 50th and 90th percentiles. An unbalanced 0/1 variable or a count
+#' ties some of them, and a tied value would make two curves of one.
+#' @noRd
+typical_spread <- function(x) {
+  num <- as.numeric(x)
+  q <- unique(stats::quantile(num, c(0.1, 0.5, 0.9), na.rm = TRUE,
+                              names = FALSE))
+  if (length(q) < 2L) q <- unique(range(num, na.rm = TRUE))
+  as_like(q, x)
+}
+
+#' Labels for the values of a moderator, with the digits that tell them apart
+#' @noRd
+distinct_format <- function(values) {
+  if (!is_continuous(values)) return(as.character(values))
+  for (digits in 7:15) {
+    labels <- format(values, digits = digits)
+    if (!anyDuplicated(labels)) return(labels)
+  }
+  make.unique(labels)
+}
+
+#' The grid column that the x-axis reads
+#'
+#' The predictor's own, unless its name is one the predictions take.
+#' @noRd
+focal_column <- function(predictor) {
+  if (predictor %in% c("fit", "lwr", "upr")) ".x" else predictor
+}
+
+#' A focal variable as the x-axis draws it
+#'
+#' A factor over the levels in the order of the grid, or a number. A duration
+#' becomes a plain number in its own units, which the axis title names, since
+#' ggplot2 has no scale for it.
+#' @noRd
+focal_axis <- function(x, is_factor, levels = NULL) {
+  if (is_factor) return(factor(as.character(x), levels = as.character(levels)))
+  if (inherits(x, "difftime")) as.double(x, units = units(x)) else x
 }
 
 #' A variable's typical value: the mean, or the most frequent value
@@ -509,7 +577,9 @@ grid_values <- function(x, categorical, n = 100) {
 #' frequent value, since its mean is usually no level of the factor.
 #' @noRd
 typical_value <- function(x, categorical) {
-  if (is.numeric(x) && !categorical) return(mean(x, na.rm = TRUE))
+  if (is_continuous(x) && !categorical) {
+    return(as_like(mean(as.numeric(x), na.rm = TRUE), x))
+  }
   if (is.numeric(x)) {
     values <- sort(unique(x[!is.na(x)]))
     return(values[which.max(tabulate(match(x, values)))])
@@ -570,10 +640,15 @@ model_predict_grid <- function(model, vary, conf_level = 0.95,
   # workspace vector of the same name may sit.
   nd <- expand.grid(typical, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
   for (v in vars) {
-    if (!is.numeric(data[[v]])) {
+    if (is.logical(data[[v]])) {
+      # predict() refuses a factor where the model was fitted to a logical.
+      nd[[v]] <- as.logical(as.character(nd[[v]]))
+    } else if (!is_continuous(data[[v]])) {
       nd[[v]] <- factor(nd[[v]], levels = levels(as.factor(data[[v]])))
     }
   }
+  # The varied columns, kept before the predictions below take their names.
+  varied <- nd[names(vary)]
   off_mean <- raw$offset_mean
 
   alpha <- 1 - conf_level
@@ -636,6 +711,7 @@ model_predict_grid <- function(model, vary, conf_level = 0.95,
     nd$upr <- fit + mult * pr$se.fit
     attr(nd, "binomial") <- FALSE
   }
+  attr(nd, "vary") <- varied
   attr(nd, "response") <- raw$response
   attr(nd, "offset") <- !is.null(off_mean)
   nd

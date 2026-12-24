@@ -93,6 +93,19 @@
   the reverse, where it stopped.
 * `seasonal_plot()` accepts repeated `season_labels`, such as the initials of
   the months, where it stopped.
+* `effects_plot()`, `interaction_plot()` and `model_report()` accept a logical
+  predictor, whether varied, held or used as the moderator. They stopped at
+  `predict()`, or left every line of the figure under `NA`.
+* `effects_plot()`, `interaction_plot()` and `model_report()` treat dates,
+  date-times and durations as continuous. A date was drawn as one category per
+  day and held at its first value.
+* `interaction_plot()` shows moderator percentiles that coincide once, as in an
+  unbalanced 0/1 variable, and falls back on the minimum and maximum when all
+  three do. It also labels the levels of a categorical moderator without
+  padding and gives close numeric values enough digits to differ.
+* `effects_plot()` and `interaction_plot()` draw a predictor called `fit`,
+  `lwr` or `upr` against its own values, where the predictions had taken its
+  place.
 
 # depictr 0.4.0
 
