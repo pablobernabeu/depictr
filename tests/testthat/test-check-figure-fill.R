@@ -1,0 +1,35 @@
+# The audit measures the fill a layer draws, not one it merely carries.
+
+colour_rows <- function(p) {
+  out <- check_figure(p)
+  out$verdict[match("colour_separability", out$check)]
+}
+
+test_that("a fill that no layer draws is not audited", {
+  base <- ggplot2::ggplot(
+    crop_yield,
+    ggplot2::aes(.data$rainfall, .data$yield, fill = .data$treatment)
+  ) + theme_depictr()
+  mean_range <- function(shape) {
+    ggplot2::stat_summary(ggplot2::aes(x = .data$treatment), shape = shape,
+                          fun = mean, fun.min = min, fun.max = max)
+  }
+  expect_identical(colour_rows(base + ggplot2::geom_point()), "not applicable")
+  expect_identical(colour_rows(base + ggplot2::geom_line()), "not applicable")
+  expect_identical(colour_rows(base + mean_range(19)), "not applicable")
+  expect_identical(
+    colour_rows(base + ggplot2::geom_smooth(method = "lm", formula = y ~ x,
+                                            se = FALSE)),
+    "not applicable"
+  )
+  # The same mapping where it is drawn.
+  expect_identical(colour_rows(base + ggplot2::geom_point(shape = 21)), "pass")
+  expect_identical(
+    colour_rows(base + ggplot2::geom_point(shape = "circle filled")), "pass"
+  )
+  expect_identical(colour_rows(base + mean_range(21)), "pass")
+  expect_identical(
+    colour_rows(base + ggplot2::geom_smooth(method = "lm", formula = y ~ x)),
+    "pass"
+  )
+})

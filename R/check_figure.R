@@ -607,6 +607,34 @@ check_figure <- function(plot, width_cm = 17.78, render_width_cm = 17.78,
   c("colour", "fill")
 }
 
+#' Which rows of a layer draw their fill
+#'
+#' ggplot2 carries a fill inherited from the plot through layers that never
+#' draw it. Lines and error bars have no fill, points and point ranges draw one
+#' only for the shapes 21 to 25, and a smooth without its band has nothing to
+#' fill.
+#' @return A logical vector, one value per row of the layer data.
+#' @noRd
+.draws_fill <- function(layer_data, geom) {
+  n <- nrow(layer_data)
+  if (!"fill" %in% geom$aesthetics()) return(rep(FALSE, n))
+  if (inherits(geom, "GeomSmooth")) {
+    return(rep(all(c("ymin", "ymax") %in% names(layer_data)), n))
+  }
+  shape <- layer_data[["shape"]]
+  if (!inherits(geom, c("GeomPoint", "GeomPointrange")) || is.null(shape)) {
+    return(rep(TRUE, n))
+  }
+  if (is.character(shape)) {
+    # A name such as 'circle filled'. A single character is drawn as text.
+    named <- nchar(shape) > 1 & !is.na(shape)
+    code <- rep(NA_integer_, n)
+    code[named] <- ggplot2::translate_shape_string(shape[named])
+    shape <- code
+  }
+  shape %in% 21:25
+}
+
 #' The aesthetics a layer maps
 #'
 #' ggplot2 resolves a layer's own mapping, and whatever it inherits from the
@@ -772,6 +800,9 @@ check_figure <- function(plot, width_cm = 17.78, render_width_cm = 17.78,
     if (.is_text_layer(layer)) next
     mapped <- intersect(.layer_mapped(layer), coded)
     targets <- .alpha_targets(layer$geom)
+    if ("fill" %in% names(layer_data)) {
+      layer_data$fill[!.draws_fill(layer_data, layer$geom)] <- NA
+    }
     ink <- list()
     for (aesthetic in c("colour", "fill")) {
       if (aesthetic %in% continuous) next

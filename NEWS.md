@@ -138,6 +138,9 @@
 * `frequentist_bayesian_plot()` describes an interval in its caption only for a
   source that has one. With `exponentiate = TRUE`, its axis names the ratio and
   its reference line stands at 1.
+* `check_figure()` audits a fill only where the geom draws it. A fill mapped to
+  lines, or to points of the default shape, passed the colour checks although
+  the figure was black.
 
 # depictr 0.4.0
 
