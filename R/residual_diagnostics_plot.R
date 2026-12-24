@@ -61,12 +61,13 @@ residual_diagnostics_plot <- function(model,
   which <- match.arg(which, several.ok = TRUE)
   use_glm <- isTRUE(glm_panels) && inherits(model, "glm")
 
-  df <- drop_excluded_rows(data.frame(
-    fitted = stats::fitted(model),
-    resid = stats::residuals(model),
-    std_resid = stats::rstandard(model),
-    leverage = stats::hatvalues(model)
-  ), model)
+  used <- rows_in_fit(model)
+  df <- data.frame(
+    fitted = stats::fitted(used$model)[used$rows],
+    resid = stats::residuals(used$model)[used$rows],
+    std_resid = stats::rstandard(used$model),
+    leverage = stats::hatvalues(used$model)
+  )
   df$sqrt_abs <- sqrt(abs(df$std_resid))
 
   panels <- list()
@@ -130,23 +131,25 @@ residual_diagnostics_plot <- function(model,
 
 # ---- internal helpers ------------------------------------------------------
 
-#' Drop the rows a fit with `na.action = na.exclude` left out
+#' The rows that took part in a fit, and the model without its NA padding
 #'
-#' Under `na.exclude`, fitted values, residuals and influence measures are
-#' padded with `NA` at the rows the fit left out, so a frame built from them
-#' has one row per row of the data. Removing exactly those rows gives the frame
-#' of the same model fitted with `na.omit`, so the plots draw the same points
-#' and count the same observations.
+#' Under `na.action = na.exclude`, fitted values, residuals and influence
+#' measures are padded with `NA` at the rows the fit left out. Without the
+#' record of those rows, the model gives the values of the same fit made with
+#' `na.omit`, so the plots draw the same points and count the same
+#' observations. An observation with zero prior weight takes no part in the fit
+#' either. The influence measures leave it out, while fitted() and residuals()
+#' keep it, so `rows` says which of their values to keep.
 #'
-#' @param df A data frame built from the padded per-observation measures.
-#' @param model The fitted `lm` or `glm` they came from.
+#' @param model A fitted `lm` or `glm`.
+#' @return A list of the `model` and a logical vector `rows`, with one entry
+#'   per unpadded fitted value.
 #' @noRd
-drop_excluded_rows <- function(df, model) {
-  omit <- model$na.action
-  if (inherits(omit, "exclude") && length(omit)) {
-    df <- df[-as.integer(omit), , drop = FALSE]
-  }
-  df
+rows_in_fit <- function(model) {
+  model$na.action <- NULL
+  w <- if (inherits(model, "glm")) model$prior.weights else model$weights
+  n <- length(model$fitted.values)
+  list(model = model, rows = if (is.null(w)) rep(TRUE, n) else as.vector(w != 0))
 }
 
 #' @noRd

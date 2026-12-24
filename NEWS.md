@@ -19,6 +19,18 @@
   its 0/1 outcomes, where the ROC, precision-recall and gains curves came out
   wrong without a message.
 * `confusion_matrix_plot()` says how many pairs with a missing class it drops.
+* The quantile residuals of `residual_diagnostics_plot()` and `model_report()`
+  count every level of a factor response but the first as a success, as `glm()`
+  does. With three or more levels, they put the later levels at 8.13.
+* `residual_diagnostics_plot()` draws a model with zero prior weights from the
+  rows that took part in the fit, where it stopped. `influence_plot()` does so
+  under `na.action = na.exclude` too.
+* `residual_diagnostics_plot()` and `model_report()` plot the deviance
+  residuals of a binomial `glm` whose weights are not whole numbers, where the
+  Q-Q panel was empty. Where the deviance residuals stand in, rows with zero
+  weight are left out, where they added zeros to the sample.
+* `influence_plot()` draws its leverage guide at twice the mean leverage when a
+  coefficient is aliased, where it counted the aliased coefficient.
 
 # depictr 0.4.0
 

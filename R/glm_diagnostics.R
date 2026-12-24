@@ -229,6 +229,10 @@ binned_residual_data <- function(model, bins = NULL,
 #' residuals do not use the weights. An observation with zero prior weight
 #' takes no part in the fit and gets `NA`.
 #'
+#' A binomial model whose weights are not whole numbers, such as inverse
+#' probability weights, has no binomial distribution to place an observation
+#' in, so it takes the fallback below.
+#'
 #' Supported families: gaussian, binomial, poisson and Gamma (all relying only
 #' on base R distribution functions, so no extra dependency is needed). For
 #' other families the function returns deviance residuals (with an attribute
@@ -267,7 +271,10 @@ quantile_residuals <- function(model, seed = NULL) {
   w <- model$prior.weights %||% model$weights %||% rep(1, length(mu))
 
   unsupported <- function() {
-    r <- stats::residuals(model, type = "deviance")
+    used <- rows_in_fit(model)
+    r <- as.numeric(stats::residuals(used$model, type = "deviance"))
+    r[!used$rows] <- NA_real_
+    r <- stats::naresid(model$na.action, r)
     attr(r, "quantile") <- FALSE
     r
   }
@@ -290,11 +297,12 @@ quantile_residuals <- function(model, seed = NULL) {
       counts <- y[, 1]
       size <- rowSums(y)
     } else {
-      yy <- as.numeric(y)
-      if (is.factor(y)) yy <- as.numeric(y) - 1
+      # Any level of a factor but the first is a success (see stats::family()).
+      yy <- if (is.factor(y)) as.numeric(y != levels(y)[1L]) else as.numeric(y)
       size <- w
       counts <- round(yy * size)
     }
+    if (any(abs(size - round(size)) > 1e-7)) return(unsupported())
     a <- stats::pbinom(counts - 1, size = size, prob = mu)
     b <- stats::pbinom(counts, size = size, prob = mu)
     u <- stats::runif(length(mu), pmin(a, b), pmax(a, b))

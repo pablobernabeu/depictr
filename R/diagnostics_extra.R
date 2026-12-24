@@ -28,13 +28,15 @@ influence_plot <- function(model, n_label = 3, colour = depictr_brand(),
   }
   # Without the rows na.exclude left out, which would otherwise count towards n
   # in the 2p/n leverage threshold.
-  df <- drop_excluded_rows(data.frame(
-    leverage = stats::hatvalues(model),
-    residual = stats::rstudent(model),
-    cook = stats::cooks.distance(model)
-  ), model)
+  fit <- rows_in_fit(model)$model
+  df <- data.frame(
+    leverage = stats::hatvalues(fit),
+    residual = stats::rstudent(fit),
+    cook = stats::cooks.distance(fit)
+  )
   df$label <- rownames(df)
-  p <- length(stats::coef(model))
+  # The leverages sum to the rank, which leaves out aliased coefficients.
+  p <- model$rank
   n <- nrow(df)
   lev_thresh <- 2 * p / n
 
