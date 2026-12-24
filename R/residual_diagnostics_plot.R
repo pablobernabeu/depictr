@@ -65,7 +65,7 @@ residual_diagnostics_plot <- function(model,
   df <- data.frame(
     fitted = stats::fitted(used$model)[used$rows],
     resid = stats::residuals(used$model)[used$rows],
-    std_resid = stats::rstandard(used$model),
+    std_resid = standardised_residuals(used$model),
     leverage = stats::hatvalues(used$model)
   )
   df$sqrt_abs <- sqrt(abs(df$std_resid))

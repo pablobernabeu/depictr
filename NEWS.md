@@ -154,6 +154,11 @@
   first joined it to another series and the second left it out without a word.
   `timeseries_plot()` also accepts forecast times from `strptime()`.
 * `tidy_estimates()` reads the `gam` part of an `mgcv::gamm()` fit.
+* `qq_plot()`, `residual_diagnostics_plot()` and `influence_plot()` ask for the
+  Pearson residuals of a `glm` by name, as the Python package does. R itself
+  gives them by default from version 4.6.0 and gave deviance residuals before,
+  so the same figure differed between versions of R. It changes under R 4.5 and
+  earlier. The help pages said deviance residuals.
 
 # depictr 0.4.0
 

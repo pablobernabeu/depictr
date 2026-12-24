@@ -15,7 +15,7 @@
 #' (Gelman & Hill, 2007). The Q-Q panel plots randomised quantile residuals
 #' (Dunn & Smyth, 1996), which are standard normal under a correctly specified
 #' model whatever the response family, so the band of [qq_plot()] applies to
-#' them. The standardised deviance residuals of a binary or count model are
+#' them. The standardised Pearson residuals of a binary or count model are
 #' not expected to be normal, so even a correctly specified model can put many
 #' of them outside that band (about a third, in a simulated logistic model with
 #' 400 observations). The quantile residuals of a binomial or Poisson model are
