@@ -88,10 +88,12 @@ test_that("the curves of a weighted Cox model get no log-rank test", {
   set.seed(2)
   d <- data.frame(t = rexp(90, 0.1), s = rbinom(90, 1, 0.7),
                   g = rep(c("a", "b", "c"), 30))
+  # Earlier versions of survival know strata() by its bare name alone.
+  strata <- survival::strata
   curves <- function(w) {
     d$w <- w
     survival::survfit(survival::coxph(
-      survival::Surv(t, s) ~ survival::strata(g), data = d, weights = w))
+      survival::Surv(t, s) ~ strata(g), data = d, weights = w))
   }
   expect_message(p <- survival_plot(curves(rep(4, 90)), logrank = TRUE), "weighted")
   expect_null(p$labels$subtitle)
