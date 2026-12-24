@@ -78,7 +78,8 @@
 #'   subtitle (two or more groups only). Defaults to `FALSE`.
 #' @param risk_breaks Optional numeric vector of times at which to report the
 #'   number at risk. Defaults to the curve's x-axis breaks.
-#' @param palette Colours for the groups. Defaults to [depictr_palette()].
+#' @param palette Colours for the groups, matched by name when the vector is
+#'   named after them and otherwise in order. Defaults to [depictr_palette()].
 #' @param legend_inside When `TRUE` and there are several groups, the group
 #'   legend is drawn inside the panel, over a translucent background, in the
 #'   bottom-left corner, which a decreasing survival curve always leaves empty.
@@ -137,8 +138,11 @@ survival_plot <- function(time, status = NULL, group = NULL, conf_level = 0.95,
   }
   multi <- length(groups) > 1
   pal <- palette %||% depictr_palette(length(groups))
-  # Stable group -> colour map shared by the curve and the risk table.
-  col_map <- stats::setNames(pal[seq_along(groups)], groups)
+  # Stable group -> colour map shared by the curve and the risk table. A palette
+  # named after the groups is read by name, and any other by position.
+  at <- match(groups, names(pal))
+  if (length(at) != length(groups) || anyNA(at)) at <- seq_along(groups)
+  col_map <- stats::setNames(unname(pal)[at], groups)
 
   aes_main <- if (multi) {
     ggplot2::aes(x = .data$time, y = .data$surv, colour = .data$group)
@@ -175,7 +179,16 @@ survival_plot <- function(time, status = NULL, group = NULL, conf_level = 0.95,
   # ---- log-rank subtitle --------------------------------------------------
   subtitle <- NULL
   if (logrank && multi) {
-    subtitle <- logrank_label(km$counts)
+    if (isTRUE(km$weighted)) {
+      message("The survfit object is weighted, so no log-rank test is given: ",
+              "it would read the weights as numbers of subjects.")
+    } else {
+      subtitle <- logrank_label(km$counts)
+      if (is.null(subtitle)) {
+        message("No log-rank test is given: it needs at least two groups ",
+                "with subjects still at risk when an event occurs.")
+      }
+    }
   }
 
   if (multi) {
@@ -247,6 +260,14 @@ km_input <- function(time, status, group, conf_level, conf_type = "log-log") {
     tv <- time
     sv <- status
     gv <- group
+    if (length(sv) != length(tv)) {
+      stop("`status` must have one entry per value of `time` (", length(tv),
+           "), not ", length(sv), ".", call. = FALSE)
+    }
+    if (!is.null(gv) && length(gv) != length(tv)) {
+      stop("`group` must have one entry per value of `time` (", length(tv),
+           "), not ", length(gv), ".", call. = FALSE)
+    }
   }
   # Respect a user-set factor order; otherwise use first appearance. This order
   # is shared by the colour legend and the risk-table rows.
@@ -288,22 +309,23 @@ km_input <- function(time, status, group, conf_level, conf_type = "log-log") {
   # it in the legend and the risk table with no curve and break the log-rank
   # test.
   groups <- if (!is.null(glevels)) glevels[glevels %in% gv] else unique(gv)
-  curves <- list()
-  censors <- list()
-  counts <- list()
-  for (g in groups) {
+  # Filled by position, since a group whose label is an empty string, as a blank
+  # cell of a CSV file is read, cannot be looked up by name.
+  curves <- censors <- counts <- vector("list", length(groups))
+  for (i in seq_along(groups)) {
+    g <- groups[i]
     sub <- gv == g
     out <- km_estimate(tv[sub], sv[sub], conf_level, conf_type)
     # Assign group with rep() so a zero-row censor data frame is left untouched
     # (direct `$group <- g` errors when the frame has no rows).
     out$curve$group <- rep(g, nrow(out$curve))
     out$censor$group <- rep(g, nrow(out$censor))
-    curves[[g]] <- out$curve
-    censors[[g]] <- out$censor
-    counts[[g]] <- out$counts
+    curves[[i]] <- out$curve
+    censors[[i]] <- out$censor
+    counts[[i]] <- out$counts
   }
   list(curve = do.call(rbind, curves), censor = do.call(rbind, censors),
-       counts = counts)
+       counts = stats::setNames(counts, groups))
 }
 
 #' Resolve a `status` or `group` argument against a data frame
@@ -481,6 +503,17 @@ empty_censor <- function() data.frame(time = numeric(0), surv = numeric(0))
 
 #' @noRd
 km_from_survfit <- function(sf, conf_level, conf_type = "log-log") {
+  # One column of `surv` per state or per row of `newdata`, where the rest of
+  # the function reads a single curve per stratum.
+  if (inherits(sf, "survfitms")) {
+    stop("A multi-state survfit object has no single survival curve to draw.",
+         call. = FALSE)
+  }
+  if (is.matrix(sf$surv) && ncol(sf$surv) > 1L) {
+    stop("The survfit object holds ", ncol(sf$surv), " predicted curves. Draw ",
+         "one at a time, from survfit() with a single row of `newdata`.",
+         call. = FALSE)
+  }
   # Use the survfit components directly rather than summary(): the latter drops
   # pure-censoring time rows, so the censoring marks and the flat tail would be
   # lost. This keeps the survfit path consistent with the vector/data-frame one
@@ -564,7 +597,8 @@ km_from_survfit <- function(sf, conf_level, conf_type = "log-log") {
     if (length(ct)) {
       # surv just after each event; for censoring marks use the level at that t.
       sl <- ss[n_cens > 0]
-      cnt <- n_cens[n_cens > 0]
+      # A weighted fit counts its weights, which need not be whole numbers.
+      cnt <- pmax(1, round(n_cens[n_cens > 0]))
       censors[[g]] <- data.frame(time = rep(ct, cnt), surv = rep(sl, cnt),
                                  group = rep(g, sum(cnt)))
     }
@@ -572,7 +606,9 @@ km_from_survfit <- function(sf, conf_level, conf_type = "log-log") {
 
   curve <- do.call(rbind, curves)
   censor <- if (length(censors)) do.call(rbind, censors) else empty_censor()
-  list(curve = curve, censor = censor, counts = counts)
+  weighted <- !is.null(sf$call$weights) ||
+    any(c(sf$n.event, sf$n.risk) %% 1 != 0)
+  list(curve = curve, censor = censor, counts = counts, weighted = weighted)
 }
 
 #' Warn that a survfit object's own limits are drawn, when they are not the
@@ -701,8 +737,16 @@ add_median_guides <- function(p, medians, multi, col_map) {
 }
 
 #' @noRd
-format_median <- function(x) {
-  formatC(x, digits = 3, format = "g")
+format_median <- function(x) format_three_digits(x)
+
+#' Three significant digits, and whole numbers from 100 up
+#'
+#' The "g" format alone would turn 1045 into 1.04e+03.
+#' @noRd
+format_three_digits <- function(x) {
+  ifelse(!is.na(x) & abs(x) >= 99.95,
+         formatC(x, digits = 0, format = "f"),
+         formatC(x, digits = 3, format = "g"))
 }
 
 # ---- number at risk --------------------------------------------------------
@@ -734,11 +778,10 @@ risk_break_default <- function(time) {
 #' and 0 after the last.
 #' @noRd
 n_at_risk <- function(counts, breaks) {
-  groups <- names(counts)
-  rows <- lapply(groups, function(g) {
-    ct <- counts[[g]]
+  rows <- lapply(seq_along(counts), function(i) {
+    ct <- counts[[i]]
     nr <- vapply(breaks, function(t) risk_at(ct, t), numeric(1))
-    data.frame(group = g, time = breaks, n_risk = nr,
+    data.frame(group = names(counts)[i], time = breaks, n_risk = nr,
                stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
@@ -810,13 +853,17 @@ logrank_test <- function(counts) {
   have_raw <- all(vapply(counts, function(ct) !is.null(ct$all_status),
                          logical(1)))
   if (have_raw && requireNamespace("survival", quietly = TRUE)) {
-    df <- do.call(rbind, lapply(groups, function(g) {
-      ct <- counts[[g]]
-      data.frame(time = ct$all_time, status = ct$all_status, group = g,
-                 stringsAsFactors = FALSE)
+    df <- do.call(rbind, lapply(seq_along(counts), function(i) {
+      ct <- counts[[i]]
+      data.frame(time = ct$all_time, status = ct$all_status, group = i)
     }))
+    # Without an event, there is nothing to compare.
+    if (!any(df$status == 1)) return(NULL)
     sd <- survival::survdiff(survival::Surv(df$time, df$status) ~ df$group)
-    dfree <- length(sd$n) - 1
+    # As survdiff() prints it: a group that has left the risk set before the
+    # first event expects no event and adds no degree of freedom.
+    dfree <- sum(sd$exp > 0) - 1
+    if (dfree < 1) return(NULL)
     return(list(chisq = unname(sd$chisq), df = dfree,
                 p = stats::pchisq(sd$chisq, dfree, lower.tail = FALSE),
                 method = "survival::survdiff"))
@@ -831,7 +878,9 @@ logrank_test <- function(counts) {
 #' their expectation under the null (no group difference), pooling the risk
 #' sets. The statistic is \eqn{(O - E)' V^{-} (O - E)} with the standard
 #' hypergeometric variance-covariance \eqn{V}. It is chi-squared on
-#' (groups - 1) degrees of freedom (Mantel, 1966).
+#' (groups - 1) degrees of freedom (Mantel, 1966), counting only the groups
+#' that expect an event, as [survival::survdiff()] does. A group that has left
+#' the risk set before the first event says nothing about the difference.
 #' @noRd
 base_logrank <- function(counts) {
   groups <- names(counts)
@@ -864,14 +913,17 @@ base_logrank <- function(counts) {
     V <- V + Vt
   }
   OE <- O - E
-  # Drop the last group to make V full rank (df = k - 1), then quadratic form.
-  idx <- seq_len(k - 1)
+  # Of the groups that expect an event, drop the last to make V full rank, then
+  # take the quadratic form.
+  exposed <- which(E > 0)
+  dfree <- length(exposed) - 1
+  if (dfree < 1) return(NULL)
+  idx <- exposed[seq_len(dfree)]
   Vr <- V[idx, idx, drop = FALSE]
   chisq <- tryCatch(
     as.numeric(t(OE[idx]) %*% solve(Vr, OE[idx])),
     error = function(e) NA_real_
   )
-  dfree <- k - 1
   list(chisq = chisq, df = dfree,
        p = stats::pchisq(chisq, dfree, lower.tail = FALSE),
        method = "base-R log-rank")
@@ -886,7 +938,7 @@ base_logrank <- function(counts) {
 logrank_label <- function(counts) {
   res <- logrank_test(counts)
   if (is.null(res) || is.na(res$chisq)) return(NULL)
-  chi <- formatC(res$chisq, digits = 3, format = "g")
+  chi <- format_three_digits(res$chisq)
   if (res$p < 0.001) {
     bquote("Log-rank " * chi^2 * "(" * .(res$df) * ") = " * .(chi) *
              ", " * italic(p) * " < .001")

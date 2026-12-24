@@ -65,7 +65,8 @@ subtitle (two or more groups only). Defaults to \code{FALSE}.}
 \item{risk_breaks}{Optional numeric vector of times at which to report the
 number at risk. Defaults to the curve's x-axis breaks.}
 
-\item{palette}{Colours for the groups. Defaults to \code{\link[=depictr_palette]{depictr_palette()}}.}
+\item{palette}{Colours for the groups, matched by name when the vector is
+named after them and otherwise in order. Defaults to \code{\link[=depictr_palette]{depictr_palette()}}.}
 
 \item{legend_inside}{When \code{TRUE} and there are several groups, the group
 legend is drawn inside the panel, over a translucent background, in the

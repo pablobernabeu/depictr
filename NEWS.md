@@ -31,6 +31,25 @@
   weight are left out, where they added zeros to the sample.
 * `influence_plot()` draws its leverage guide at twice the mean leverage when a
   coefficient is aliased, where it counted the aliased coefficient.
+* `survival_plot()` refuses a `status` or `group` whose length differs from
+  that of `time`, where it recycled the shorter vector.
+* `survival_plot()` matches a `palette` named after the groups by name, as the
+  other functions do, where it took the colours in order.
+* The log-rank test of `survival_plot(logrank = TRUE)` counts only the groups
+  that expect an event, as `survival::survdiff()` does. With a group censored
+  before the first event, it used one degree of freedom too many, and a
+  `survfit` object got no test at all.
+* `survival_plot()` refuses a multi-state `survfit` object and one with a curve
+  for each of several `newdata` rows, where it drew the first curve alone or
+  stopped with an unrelated error.
+* `survival_plot()` draws a `survfit` object fitted with weights that are not
+  whole numbers, where it stopped. It gives no log-rank test for a weighted
+  object, and says so, where it read the weights as numbers of subjects.
+* `survival_plot()` draws a group whose label is an empty string, as
+  `read.csv()` reads a blank cell, where its number at risk was 0 throughout
+  and the log-rank test failed.
+* The median labels and the log-rank statistic of `survival_plot()` are written
+  in full from 100 up, where 1045 was printed as 1.04e+03.
 
 # depictr 0.4.0
 
