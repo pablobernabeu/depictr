@@ -33,3 +33,23 @@ test_that("a fill that no layer draws is not audited", {
     "pass"
   )
 })
+
+test_that("a shape or line type that a layer does not draw is not redundant", {
+  base <- ggplot2::ggplot(
+    crop_yield,
+    ggplot2::aes(.data$rainfall, .data$yield, colour = .data$treatment)
+  ) + theme_depictr()
+  measured <- function(p) {
+    out <- check_figure(p)
+    out$measured[out$check == "redundant_encoding"]
+  }
+  shape <- ggplot2::aes(shape = .data$treatment)
+  linetype <- ggplot2::aes(linetype = .data$treatment)
+  expect_identical(measured(base + shape + ggplot2::geom_line()), 0)
+  expect_identical(measured(base + linetype + ggplot2::geom_point()), 0)
+  expect_identical(measured(base + shape + ggplot2::geom_point()), 1)
+  expect_identical(measured(base + linetype + ggplot2::geom_line()), 1)
+  expect_identical(
+    measured(base + shape + linetype + ggplot2::geom_line() + ggplot2::geom_point()), 2
+  )
+})

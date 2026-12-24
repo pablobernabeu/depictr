@@ -803,6 +803,10 @@ check_figure <- function(plot, width_cm = 17.78, render_width_cm = 17.78,
     if ("fill" %in% names(layer_data)) {
       layer_data$fill[!.draws_fill(layer_data, layer$geom)] <- NA
     }
+    # Lines carry a shape mapped for the whole plot, and points a line type,
+    # without drawing it, so neither tells the groups apart there.
+    undrawn <- setdiff(c("shape", "linetype"), layer$geom$aesthetics())
+    layer_data[intersect(undrawn, names(layer_data))] <- NA
     ink <- list()
     for (aesthetic in c("colour", "fill")) {
       if (aesthetic %in% continuous) next
