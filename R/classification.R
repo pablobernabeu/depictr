@@ -13,7 +13,8 @@
 #'
 #' @param x A binomial `glm`, the vector of observed outcomes (0 and 1, logical
 #'   or a two-level factor with the positive class second) or a named list of
-#'   models or of (actual, score) pairs to overlay (see Details).
+#'   models or of (actual, score) pairs to overlay (see Details). When the prior
+#'   weights of a `glm` are whole numbers, each row counts as that many cases.
 #' @param score When `x` is an outcome vector, the matching vector of scores or
 #'   predicted probabilities. When `x` is a named list of outcome vectors, a
 #'   matching list of score vectors, named or in the same order.
@@ -186,7 +187,8 @@ roc_curve_plot <- function(x, score = NULL, colour = depictr_brand(),
 #' overlay several colour-coded calibration curves with a legend.
 #'
 #' @param x A binomial `glm`, the vector of observed outcomes or a named list of
-#'   models or of (actual, score) pairs to overlay.
+#'   models or of (actual, score) pairs to overlay. When the prior weights of a
+#'   `glm` are whole numbers, each row counts as that many cases.
 #' @param score When `x` is an outcome vector, the matching predicted
 #'   probabilities, or a list of them for several models.
 #' @param bins Number of equal-count bins.
@@ -292,9 +294,10 @@ calibration_bins <- function(actual, score, bins) {
 #' is drawn in black or white, whichever has the higher contrast against its
 #' cell.
 #'
-#' @param x A binomial `glm`, or the vector of actual classes.
+#' @param x A binomial `glm`, or the vector of actual classes. When the prior
+#'   weights of a `glm` are whole numbers, each row counts as that many cases.
 #' @param predicted When `x` is an actual-class vector, the matching predicted
-#'   classes.
+#'   classes. Pairs with a missing class are dropped, with a message.
 #' @param threshold When `x` is a `glm`, the probability threshold for the
 #'   positive class. As well as a number in `[0, 1]`, you may pass the string
 #'   `"youden"` to reuse the Youden's J optimal threshold (the same operating
@@ -320,10 +323,9 @@ confusion_matrix_plot <- function(x, predicted = NULL, threshold = 0.5,
   normalise <- match.arg(normalise)
   used_threshold <- NA_real_
   if (inherits(x, "glm")) {
-    resp <- stats::model.response(stats::model.frame(x))
-    actual_bin <- as_binary(resp)
-    # Unpadded, like the response (see binary_inputs()).
-    fit <- as.numeric(x$fitted.values)
+    cases <- glm_cases(x)
+    actual_bin <- cases$actual
+    fit <- cases$score
     if (is.character(threshold)) {
       threshold <- match.arg(threshold, "youden")
       io <- drop_incomplete(actual_bin, fit)
@@ -335,24 +337,22 @@ confusion_matrix_plot <- function(x, predicted = NULL, threshold = 0.5,
     }
     used_threshold <- threshold
     pred_bin <- as.integer(fit >= threshold)
-    # Recover the model's own class names so the matrix is labelled with the
-    # real outcome levels (e.g. "no"/"yes") rather than a hardcoded 0/1.
-    if (is.factor(resp)) {
-      lvls <- levels(resp)
-    } else if (is.logical(resp)) {
-      lvls <- c("FALSE", "TRUE")
-    } else {
-      lvls <- c("0", "1")
-    }
+    lvls <- cases$levels
     actual <- factor(lvls[actual_bin + 1L], levels = lvls)
     pred <- factor(lvls[pred_bin + 1L], levels = lvls)
   } else {
     if (is.null(predicted)) {
       stop("Supply `predicted` when `x` is not a model.", call. = FALSE)
     }
+    check_same_length(x, predicted, "predicted")
     lvls <- union(levels(as.factor(x)), levels(as.factor(predicted)))
-    actual <- factor(as.character(x), levels = lvls)
-    pred <- factor(as.character(predicted), levels = lvls)
+    keep <- !is.na(x) & !is.na(predicted)
+    if (!all(keep)) {
+      message(sum(!keep), " observation(s) with a missing actual or predicted ",
+              "class were dropped.")
+    }
+    actual <- factor(as.character(x)[keep], levels = lvls)
+    pred <- factor(as.character(predicted)[keep], levels = lvls)
   }
 
   tab <- as.data.frame(table(Actual = actual, Predicted = pred),
@@ -456,20 +456,69 @@ as_binary <- function(y, positive = NULL) {
   as.integer(yn)
 }
 
+#' Refuse an outcome vector and a companion vector of different lengths
+#'
+#' R would recycle the shorter one and pair outcomes with other cases' scores.
+#' @noRd
+check_same_length <- function(x, other, name) {
+  if (length(x) != length(other)) {
+    stop("The outcome has ", length(x), " value(s) and `", name, "` has ",
+         length(other), "; they must have the same length.", call. = FALSE)
+  }
+}
+
+#' The cases behind a binomial glm: outcomes, fitted probabilities and classes
+#'
+#' Both components are the model's own, one per row of the fit. fitted() would
+#' pad with NA the rows na.exclude left out, while the model frame never holds
+#' them, which would set each outcome beside another row's score. A response of
+#' the form cbind(successes, failures) is reduced to its proportions, so that
+#' rows of one kind of outcome pass and as_binary() refuses mixed ones. Whole
+#' prior weights are the numbers of trials (see [stats::glm()]), so each row is
+#' repeated that many times. Other weights are not counts of cases, and are left
+#' out with a message.
+#'
+#' @return A list of `actual` (0/1), `score` and `levels`, the two class names.
+#' @noRd
+glm_cases <- function(model) {
+  resp <- stats::model.response(stats::model.frame(model))
+  lvls <- if (is.factor(resp)) {
+    levels(resp)
+  } else if (is.logical(resp)) {
+    c("FALSE", "TRUE")
+  } else {
+    c("0", "1")
+  }
+  if (is.matrix(resp) && ncol(resp) == 2L) resp <- resp[, 1L] / rowSums(resp)
+  actual <- as_binary(resp)
+  score <- as.numeric(model$fitted.values)
+  w <- as.numeric(model$prior.weights)
+  if (length(w) == length(actual) && any(w != 1)) {
+    if (all(w == round(w))) {
+      message("Each row counts as many cases as its prior weight.")
+      i <- rep(seq_along(actual), times = w)
+      actual <- actual[i]
+      score <- score[i]
+    } else {
+      message("The prior weights are not whole numbers, so they are left out ",
+              "and each row counts as one case.")
+    }
+  }
+  list(actual = actual, score = score, levels = lvls)
+}
+
 #' @noRd
 binary_inputs <- function(x, score) {
   if (inherits(x, "glm")) {
-    # The model's own components, both one per row of the fit. fitted() would
-    # pad with NA the rows na.exclude left out, while the model frame never
-    # holds them, which would set each outcome beside another row's score.
-    actual <- as_binary(stats::model.response(stats::model.frame(x)))
-    sc <- as.numeric(x$fitted.values)
-    return(drop_incomplete(actual, sc))
+    cases <- glm_cases(x)
+    return(drop_incomplete(cases$actual, cases$score))
   }
   if (is.null(score)) {
     stop("Supply `score` when `x` is not a model.", call. = FALSE)
   }
-  drop_incomplete(as_binary(x), as.numeric(score))
+  actual <- as_binary(x)
+  check_same_length(actual, score, "score")
+  drop_incomplete(actual, as.numeric(score))
 }
 
 #' Normalise the curve inputs into a named list of (actual, score) pairs
@@ -515,9 +564,39 @@ as_model_list <- function(x, score = NULL) {
          call. = FALSE)
   }
 
-  out <- Map(function(el, sc) extract_pair(el, sc), x, score %||% vector("list", length(x)))
+  out <- Map(function(el, sc) extract_pair(el, sc), x, match_scores(x, score))
   names(out) <- nms
   attr(out, "multi") <- length(out) > 1L
+  out
+}
+
+#' Line up a `score` list with a named list of models
+#'
+#' Only the outcome vectors in `x` need a score. A named `score` list is matched
+#' by name and an unnamed one by position.
+#' @noRd
+match_scores <- function(x, score) {
+  out <- vector("list", length(x))
+  needs <- vapply(x, function(el) !is.list(el), logical(1))
+  if (is.null(score) || !any(needs)) return(out)
+  if (!is.list(score)) {
+    stop("When `x` is a list of outcome vectors, `score` must be a list that ",
+         "holds a score vector for each.", call. = FALSE)
+  }
+  if (is.null(names(score))) {
+    if (length(score) != length(x)) {
+      stop("`score` has ", length(score), " element(s) for ", length(x),
+           " model(s). Give one per model, or name them.", call. = FALSE)
+    }
+    out[needs] <- score[needs]
+    return(out)
+  }
+  absent <- setdiff(names(x)[needs], names(score))
+  if (length(absent)) {
+    stop("`score` has no element named ", paste(absent, collapse = ", "),
+         ". Name the scores as the models are named.", call. = FALSE)
+  }
+  out[needs] <- lapply(names(x)[needs], function(nm) score[[nm]])
   out
 }
 

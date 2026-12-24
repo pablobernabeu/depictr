@@ -18,7 +18,8 @@ roc_curve_plot(
 \arguments{
 \item{x}{A binomial \code{glm}, the vector of observed outcomes (0 and 1, logical
 or a two-level factor with the positive class second) or a named list of
-models or of (actual, score) pairs to overlay (see Details).}
+models or of (actual, score) pairs to overlay (see Details). When the prior
+weights of a \code{glm} are whole numbers, each row counts as that many cases.}
 
 \item{score}{When \code{x} is an outcome vector, the matching vector of scores or
 predicted probabilities. When \code{x} is a named list of outcome vectors, a

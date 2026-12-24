@@ -1,3 +1,25 @@
+# depictr (development version)
+
+## Fixes
+
+* `roc_curve_plot()`, `pr_curve_plot()`, `calibration_plot()`, `gain_plot()`,
+  `lift_plot()` and `threshold_plot()` refuse an outcome and a score of
+  different lengths, where they recycled the shorter one and returned a wrong
+  AUC or average precision. The case arises when a model dropped incomplete
+  rows and its fitted values are set beside the full outcome.
+* The same functions match a named `score` list to the models by name, as the
+  help page says, where they matched it by position, so scores listed in
+  another order were read against the wrong outcome. A score list of another
+  length than the models is refused, where it was recycled.
+* The classification plots count each row of a binomial `glm` as many times as
+  its whole-number prior weight says, with a message, where they ignored the
+  weights and gave tabulated data a wrong AUC and confusion matrix. Weights
+  that are not whole numbers are left out, with a message.
+* The classification plots read a `glm` with a `cbind(y, 1 - y)` response as
+  its 0/1 outcomes, where the ROC, precision-recall and gains curves came out
+  wrong without a message.
+* `confusion_matrix_plot()` says how many pairs with a missing class it drops.
+
 # depictr 0.4.0
 
 ## Upgrading from the previous release (0.3.0)

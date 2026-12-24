@@ -13,10 +13,11 @@ confusion_matrix_plot(
 )
 }
 \arguments{
-\item{x}{A binomial \code{glm}, or the vector of actual classes.}
+\item{x}{A binomial \code{glm}, or the vector of actual classes. When the prior
+weights of a \code{glm} are whole numbers, each row counts as that many cases.}
 
 \item{predicted}{When \code{x} is an actual-class vector, the matching predicted
-classes.}
+classes. Pairs with a missing class are dropped, with a message.}
 
 \item{threshold}{When \code{x} is a \code{glm}, the probability threshold for the
 positive class. As well as a number in \verb{[0, 1]}, you may pass the string
