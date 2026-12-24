@@ -106,6 +106,20 @@
 * `effects_plot()` and `interaction_plot()` draw a predictor called `fit`,
   `lwr` or `upr` against its own values, where the predictions had taken its
   place.
+* `coefficient_plot(standardise = TRUE)` scales the slopes of a model with a
+  predictor whose name needs backticks, such as `soil pH`. When nothing can be
+  scaled, its axis title and the panel title of `model_report()` no longer say
+  'per SD'.
+* `coefficient_plot()`, `compare_models()` and `vif_plot()` show such names
+  without their backticks, and label a factor by variable and level even when
+  its name needs them.
+* `coefficient_plot()` and `format_terms()` keep a level such as `08:00` and a
+  call such as `splines::ns(x, 2)` whole, where every colon was read as an
+  interaction.
+* `coefficient_plot()` and `compare_models()` refuse two terms of one source
+  that would share a row, such as `size` and `b_size`, and a term that appears
+  twice. The first showed two estimates as one, and the second failed with an
+  unrelated error.
 
 # depictr 0.4.0
 

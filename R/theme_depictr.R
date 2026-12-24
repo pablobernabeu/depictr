@@ -378,9 +378,15 @@ format_terms <- function(x,
   if (tidy_intercept) {
     x <- stringr::str_replace(x, "^\\(Intercept\\)$", "Intercept")
   }
-  sep <- interaction_separator(interaction)
-  if (interaction != "colon") {
-    x <- stringr::str_replace_all(x, ":", sep)
+  # A term is split and joined once however many draws carry it.
+  joined <- unique(x[!is.na(x) & grepl("[:`]", x)])
+  if (length(joined)) {
+    sep <- interaction_separator(interaction)
+    shown <- vapply(joined, function(s) {
+      paste(strip_backticks(split_interaction(s)), collapse = sep)
+    }, character(1))
+    hit <- match(x, joined)
+    x[!is.na(hit)] <- shown[hit[!is.na(hit)]]
   }
   # Show underscores as spaces for readability (e.g. word_frequency ->
   # "word frequency"); gsub leaves NA untouched.
@@ -396,6 +402,28 @@ format_terms <- function(x,
   }
   x
 }
+
+#' Split a term at the colons that join the components of an interaction
+#'
+#' A colon inside brackets or backticks belongs to a component, and so does the
+#' pair in `splines::ns(x, 2)`. Interval labels such as `(0,20]` close one kind
+#' of bracket with the other, so round and square brackets count alike.
+#' @param term A single term name.
+#' @noRd
+split_interaction <- function(term) {
+  ch <- strsplit(term, "", fixed = TRUE)[[1]]
+  quoted <- cumsum(ch == "`") %% 2 == 1
+  depth <- cumsum((ch %in% c("(", "[")) - (ch %in% c(")", "]")))
+  n <- length(ch)
+  double <- ch == ":" & (c(ch[-1], "") == ":" | c("", ch[-n]) == ":")
+  joint <- which(ch == ":" & !quoted & depth <= 0 & !double)
+  if (!length(joint)) return(term)
+  substring(term, c(1L, joint + 1L), c(joint - 1L, nchar(term)))
+}
+
+#' Remove the backticks that enclose a whole name
+#' @noRd
+strip_backticks <- function(x) sub("^`([^`]*)`$", "\\1", x)
 
 #' The text that joins the components of an interaction label
 #'
