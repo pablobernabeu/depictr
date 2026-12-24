@@ -60,7 +60,9 @@ of before and after, two conditions or two periods.
 }
 \details{
 When a category has several rows per group, the values are averaged. Rows
-with a missing category, value or group are dropped.
+with a missing category, value or group are dropped. A category with a value
+in only one of the groups has no gap to show, so it is left out, with a
+message.
 }
 \examples{
 wb <- wellbeing_survey

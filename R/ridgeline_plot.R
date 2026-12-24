@@ -53,7 +53,7 @@ ridgeline_plot <- function(data, x, group, overlap = 1.4, alpha = 0.85,
   d <- prep$data
   g <- d[[group]]
   groups <- prep$levels
-  pos <- stats::setNames(seq_along(groups), groups)
+  pos <- seq_along(groups)
 
   # Each element carries its density row (NULL if too sparse to estimate) and,
   # for a sparse group, its name -- read back below rather than accumulated
@@ -85,7 +85,7 @@ ridgeline_plot <- function(data, x, group, overlap = 1.4, alpha = 0.85,
   } else {
     dens$h <- dens$h / max(dens$h)
   }
-  dens$base <- pos[dens$group]
+  dens$base <- match(dens$group, groups)
   dens$y <- dens$base + dens$h * overlap
   # ggplot2 draws ribbon groups in factor-level order, not data-row order, so
   # the draw-order aesthetic gets reversed levels: the top ridge is painted

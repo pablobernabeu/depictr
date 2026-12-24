@@ -59,6 +59,23 @@
 * `correlation_heatmap()` gives a column with an infinite value `n/a`
   correlations, and the clustering plots refuse one by name, where both stopped
   with an unrelated error.
+* `explore_bivariate()` draws the columns named in the call when the data also
+  hold a column called `x` or `y`, where it drew those under the other columns'
+  axis titles.
+* `group_comparison_plot()` and `estimation_plot()` spread the raw points
+  sideways only, where a rating of 5 could be drawn at 5.4.
+* `estimation_plot()`, `raincloud_plot()`, `ridgeline_plot()`,
+  `dumbbell_plot()`, `silhouette_plot()` and `summary_table()` treat a group
+  whose label is an empty string, as `read.csv()` reads a blank cell, like any
+  other. They lost its values, stopped or, in the table, renamed its column.
+* `dumbbell_plot()` names the categories it leaves out because they have a
+  value in only one group, where it left them out without a message.
+* `summary_table()` keeps the name of a variable called `N`, where its row read
+  as part of the variable above, and gives a level called `Overall` a column
+  name of its own.
+* `raincloud_plot()` draws its box from the quartiles that `outlier_plot()` and
+  `ggplot2::geom_boxplot()` use, where it used Tukey's hinges, so that the two
+  plots agree on which values lie beyond the whiskers.
 
 # depictr 0.4.0
 

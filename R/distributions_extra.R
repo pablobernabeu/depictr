@@ -42,7 +42,9 @@ raincloud_plot <- function(data, y, group = NULL, width = 0.4,
   palette <- prep$palette
   d$.g <- if (is.null(group)) factor("all") else d[[group]]
   groups <- levels(d$.g)
-  pos <- stats::setNames(seq_along(groups), groups)
+  # Positions are looked up by match(), not by name, so that a group whose label
+  # is an empty string is found.
+  pos <- seq_along(groups)
 
   # Each element carries its density row (NULL if too sparse to estimate) and,
   # for a sparse group, its name -- read back below rather than accumulated
@@ -54,8 +56,9 @@ raincloud_plot <- function(data, y, group = NULL, width = 0.4,
     if (length(v) < 2) return(list(row = NULL, sparse = g))
     de <- stats::density(v)
     w <- de$y / max(de$y) * width
+    at <- match(g, groups)
     list(row = data.frame(g = factor(g, levels = groups),
-                          x = c(pos[[g]] + w, rep(pos[[g]], length(w))),
+                          x = c(at + w, rep(at, length(w))),
                           yy = c(de$x, rev(de$x)),
                           stringsAsFactors = FALSE),
         sparse = NULL)
@@ -68,13 +71,13 @@ raincloud_plot <- function(data, y, group = NULL, width = 0.4,
             "; showing points and box only.", call. = FALSE)
   }
   box <- do.call(rbind, lapply(groups, function(g) {
-    bs <- grDevices::boxplot.stats(d[[y]][d$.g == g])$stats
-    data.frame(g = factor(g, levels = groups), x = pos[[g]],
+    bs <- box_stats(d[[y]][d$.g == g])
+    data.frame(g = factor(g, levels = groups), x = match(g, groups),
                ymin = bs[1], lower = bs[2],
                middle = bs[3], upper = bs[4], ymax = bs[5],
                stringsAsFactors = FALSE)
   }))
-  d$.x <- pos[as.character(d$.g)] - 0.22 +
+  d$.x <- as.integer(d$.g) - 0.22 +
     stats::runif(nrow(d), -0.06, 0.06)
 
   p <- ggplot2::ggplot()
@@ -119,6 +122,20 @@ raincloud_plot <- function(data, y, group = NULL, width = 0.4,
                             axis.ticks.x = ggplot2::element_blank())
   }
   p
+}
+
+#' The five numbers of a boxplot, by the rule of [ggplot2::geom_boxplot()]
+#'
+#' The box runs between the quartiles of [stats::quantile()] and each whisker
+#' reaches the furthest value within 1.5 interquartile ranges of the box, so
+#' that every boxplot of the package draws the same box for the same data.
+#' @param v A numeric vector without missing values.
+#' @noRd
+box_stats <- function(v) {
+  q <- stats::quantile(v, c(0.25, 0.5, 0.75), names = FALSE)
+  reach <- 1.5 * (q[3] - q[1])
+  ends <- range(q, v[v >= q[1] - reach & v <= q[3] + reach])
+  c(ends[1], q, ends[2])
 }
 
 #' Compare group means with confidence intervals
@@ -225,7 +242,7 @@ group_comparison_plot <- function(data, y, group, conf_level = 0.95,
     p <- p + ggplot2::geom_jitter(
       data = d,
       ggplot2::aes(x = .data[[group]], y = .data[[y]], colour = .data[[group]]),
-      width = 0.12, alpha = point_alpha, size = 0.9, inherit.aes = FALSE
+      width = 0.12, height = 0, alpha = point_alpha, size = 0.9, inherit.aes = FALSE
     )
   }
   p <- p +

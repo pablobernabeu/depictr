@@ -9,7 +9,9 @@
 #' of before and after, two conditions or two periods.
 #'
 #' When a category has several rows per group, the values are averaged. Rows
-#' with a missing category, value or group are dropped.
+#' with a missing category, value or group are dropped. A category with a value
+#' in only one of the groups has no gap to show, so it is left out, with a
+#' message.
 #'
 #' @param data A data frame.
 #' @param category The categorical axis (string or unquoted name), with one row
@@ -62,15 +64,20 @@ dumbbell_plot <- function(data, category, value, group,
                                     group = as.character(d[[group]])),
                           FUN = mean)
   names(agg)[3] <- "value"
-  v1 <- stats::setNames(agg$value[agg$group == glv[1]],
-                        agg$category[agg$group == glv[1]])
-  v2 <- stats::setNames(agg$value[agg$group == glv[2]],
-                        agg$category[agg$group == glv[2]])
-  cats <- intersect(names(v1), names(v2))
+  one <- agg[agg$group == glv[1], ]
+  two <- agg[agg$group == glv[2], ]
+  cats <- intersect(one$category, two$category)
   if (!length(cats)) {
     stop("No category has a value in both groups.", call. = FALSE)
   }
-  seg <- data.frame(category = cats, x1 = v1[cats], x2 = v2[cats],
+  lone <- setdiff(agg$category, cats)
+  if (length(lone)) {
+    message("dumbbell_plot(): left out, with a value in only one group: ",
+            paste(lone, collapse = ", "), ".")
+  }
+  seg <- data.frame(category = cats,
+                    x1 = one$value[match(cats, one$category)],
+                    x2 = two$value[match(cats, two$category)],
                     stringsAsFactors = FALSE)
 
   # aggregate() returns the categories sorted, so "none" restores the data's
