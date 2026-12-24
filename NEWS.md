@@ -153,7 +153,7 @@
   class that a factor holds as a level, with their usual message, where the
   first joined it to another series and the second left it out without a word.
   `timeseries_plot()` also accepts forecast times from `strptime()`.
-* `tidy_estimates()` reads the gam part of an `mgcv::gamm()` fit.
+* `tidy_estimates()` reads the `gam` part of an `mgcv::gamm()` fit.
 
 # depictr 0.4.0
 
