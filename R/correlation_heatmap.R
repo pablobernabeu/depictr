@@ -26,8 +26,8 @@
 #'   any correlation is undefined (`NA`).
 #' @param title Plot title.
 #'
-#' @details Columns with zero or near-zero variance cannot be correlated and are
-#' dropped automatically with an informative message, so the warning
+#' @details Columns with zero variance, or constant up to rounding error, cannot
+#' be correlated and are dropped with a message, so the warning
 #' `"the standard deviation is zero"` from [stats::cor()] does not appear. If,
 #' after dropping them, any cells still come out `NA`, such as those of two
 #' variables that never co-occur under `"pairwise.complete.obs"`, those cells
@@ -66,7 +66,7 @@ correlation_heatmap <- function(data, cols = NULL, method = "pearson",
     stop("`palette` must have exactly three colours.", call. = FALSE)
   }
 
-  # Drop (near-)constant columns: cor() cannot define a correlation for them
+  # Drop constant columns: cor() cannot define a correlation for them
   # and would otherwise emit a raw "standard deviation is zero" warning and
   # leave a band of unannotated NA cells.
   is_const <- constant_columns(data, cols)

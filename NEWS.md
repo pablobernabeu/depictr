@@ -50,6 +50,15 @@
   and the log-rank test failed.
 * The median labels and the log-rank statistic of `survival_plot()` are written
   in full from 100 up, where 1045 was printed as 1.04e+03.
+* `correlation_heatmap()`, `cluster_plot()` and `k_diagnostic()` judge whether
+  a column is constant against the size of its values. They dropped a variable
+  recorded in small units, such as mol/L, as zero-variance.
+* `dendrogram_plot()` and `silhouette_plot()` drop a constant column with a
+  message, as `cluster_plot()` does. In the dendrogram, such a column stretched
+  every merge height.
+* `correlation_heatmap()` gives a column with an infinite value `n/a`
+  correlations, and the clustering plots refuse one by name, where both stopped
+  with an unrelated error.
 
 # depictr 0.4.0
 

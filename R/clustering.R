@@ -19,8 +19,9 @@
 #'   entry per row of `data`. Rows with missing values in `cols` are dropped
 #'   from both before plotting.
 #' @param scale Whether to scale variables to unit variance before clustering
-#'   and the PCA. Columns with zero or near-zero variance cannot be scaled and
-#'   are dropped with a message, as in [correlation_heatmap()].
+#'   and the PCA. Columns with zero variance, or constant up to rounding error,
+#'   cannot be scaled and are dropped with a message, as in
+#'   [correlation_heatmap()].
 #' @param suggest_k Optionally choose `k` automatically with a cluster-quality
 #'   diagnostic in place of the supplied `k`. Either `TRUE` (the
 #'   average-silhouette criterion), a string naming the criterion
@@ -341,7 +342,16 @@ as_hclust <- function(x, cols, distance, method, scale) {
   if (is.null(cols)) cols <- names(x)[vapply(x, is.numeric, logical(1))]
   else check_columns(x, cols)
   mat <- as.matrix(x[stats::complete.cases(x[cols]), cols, drop = FALSE])
-  if (scale) mat <- scale(mat)
+  if (scale) {
+    # scale() would turn a constant column into NaN, which dist() reads as
+    # missing and makes up for by stretching every distance.
+    mat <- drop_constant_matrix_columns(mat, "dendrogram_plot")
+    if (!ncol(mat)) {
+      stop("Need at least one numeric column with non-zero variance.",
+           call. = FALSE)
+    }
+    mat <- scale(mat)
+  }
   stats::hclust(stats::dist(mat, method = distance), method = method)
 }
 
