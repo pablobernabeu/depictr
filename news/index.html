@@ -48,6 +48,113 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="depictr-development-version">depictr (development version)<a class="anchor" aria-label="anchor" href="#depictr-development-version"></a></h2>
+<div class="section level3">
+<h3 id="fixes-development-version">Fixes<a class="anchor" aria-label="anchor" href="#fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/roc_curve_plot.html">roc_curve_plot()</a></code>, <code><a href="../reference/pr_curve_plot.html">pr_curve_plot()</a></code>, <code><a href="../reference/calibration_plot.html">calibration_plot()</a></code>, <code><a href="../reference/gain_plot.html">gain_plot()</a></code>, <code><a href="../reference/lift_plot.html">lift_plot()</a></code> and <code><a href="../reference/threshold_plot.html">threshold_plot()</a></code> refuse an outcome and a score of different lengths, where they recycled the shorter one and returned a wrong AUC or average precision. The case arises when a model dropped incomplete rows and its fitted values are set beside the full outcome.</li>
+<li>The same functions match a named <code>score</code> list to the models by name, as the help page says, where they matched it by position, so scores listed in another order were read against the wrong outcome. A score list of another length than the models is refused, where it was recycled.</li>
+<li>The classification plots count each row of a binomial <code>glm</code> as many times as its whole-number prior weight says, with a message, where they ignored the weights and gave tabulated data a wrong AUC and confusion matrix. Weights that are not whole numbers are left out, with a message.</li>
+<li>The classification plots read a <code>glm</code> with a <code>cbind(y, 1 - y)</code> response as its 0/1 outcomes, where the ROC, precision-recall and gains curves came out wrong without a message.</li>
+<li>
+<code><a href="../reference/confusion_matrix_plot.html">confusion_matrix_plot()</a></code> says how many pairs with a missing class it drops.</li>
+<li>The quantile residuals of <code><a href="../reference/residual_diagnostics_plot.html">residual_diagnostics_plot()</a></code> and <code><a href="../reference/model_report.html">model_report()</a></code> count every level of a factor response but the first as a success, as <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> does. With three or more levels, they put the later levels at 8.13.</li>
+<li>
+<code><a href="../reference/residual_diagnostics_plot.html">residual_diagnostics_plot()</a></code> draws a model with zero prior weights from the rows that took part in the fit, where it stopped. <code><a href="../reference/influence_plot.html">influence_plot()</a></code> does so under <code>na.action = na.exclude</code> too.</li>
+<li>
+<code><a href="../reference/residual_diagnostics_plot.html">residual_diagnostics_plot()</a></code> and <code><a href="../reference/model_report.html">model_report()</a></code> plot the deviance residuals of a binomial <code>glm</code> whose weights are not whole numbers, where the Q-Q panel was empty. Where the deviance residuals stand in, rows with zero weight are left out, where they added zeros to the sample.</li>
+<li>
+<code><a href="../reference/influence_plot.html">influence_plot()</a></code> draws its leverage guide at twice the mean leverage when a coefficient is aliased, where it counted the aliased coefficient.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> refuses a <code>status</code> or <code>group</code> whose length differs from that of <code>time</code>, where it recycled the shorter vector.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> matches a <code>palette</code> named after the groups by name, as the other functions do, where it took the colours in order.</li>
+<li>The log-rank test of <code>survival_plot(logrank = TRUE)</code> counts only the groups that expect an event, as <code><a href="https://rdrr.io/pkg/survival/man/survdiff.html" class="external-link">survival::survdiff()</a></code> does. With a group censored before the first event, it used one degree of freedom too many, and a <code>survfit</code> object got no test at all.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> refuses a multi-state <code>survfit</code> object and one with a curve for each of several <code>newdata</code> rows, where it drew the first curve alone or stopped with an unrelated error.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> draws a <code>survfit</code> object fitted with weights that are not whole numbers, where it stopped. It gives no log-rank test for a weighted object, and says so, where it read the weights as numbers of subjects.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> draws a group whose label is an empty string, as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> reads a blank cell, where its number at risk was 0 throughout and the log-rank test failed.</li>
+<li>The median labels and the log-rank statistic of <code><a href="../reference/survival_plot.html">survival_plot()</a></code> are written in full from 100 up, where 1045 was printed as 1.04e+03.</li>
+<li>
+<code><a href="../reference/correlation_heatmap.html">correlation_heatmap()</a></code>, <code><a href="../reference/cluster_plot.html">cluster_plot()</a></code> and <code><a href="../reference/k_diagnostic.html">k_diagnostic()</a></code> judge whether a column is constant against the size of its values. They dropped a variable recorded in small units, such as moles per litre, as zero-variance.</li>
+<li>
+<code><a href="../reference/dendrogram_plot.html">dendrogram_plot()</a></code> and <code><a href="../reference/silhouette_plot.html">silhouette_plot()</a></code> drop a constant column with a message, as <code><a href="../reference/cluster_plot.html">cluster_plot()</a></code> does. In the dendrogram, such a column stretched every merge height.</li>
+<li>
+<code><a href="../reference/correlation_heatmap.html">correlation_heatmap()</a></code> gives a column with an infinite value <code>n/a</code> correlations, and the clustering plots refuse one by name, where both stopped with an unrelated error.</li>
+<li>
+<code><a href="../reference/explore_bivariate.html">explore_bivariate()</a></code> draws the columns named in the call when the data also hold a column called <code>x</code> or <code>y</code>, where it drew those under the other columns’ axis titles.</li>
+<li>
+<code><a href="../reference/group_comparison_plot.html">group_comparison_plot()</a></code> and <code><a href="../reference/estimation_plot.html">estimation_plot()</a></code> spread the raw points sideways only, where a rating of 5 could be drawn at 5.4.</li>
+<li>
+<code><a href="../reference/estimation_plot.html">estimation_plot()</a></code>, <code><a href="../reference/raincloud_plot.html">raincloud_plot()</a></code>, <code><a href="../reference/ridgeline_plot.html">ridgeline_plot()</a></code>, <code><a href="../reference/dumbbell_plot.html">dumbbell_plot()</a></code>, <code><a href="../reference/silhouette_plot.html">silhouette_plot()</a></code> and <code><a href="../reference/summary_table.html">summary_table()</a></code> treat a group whose label is an empty string, as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> reads a blank cell, like any other. They lost its values, stopped or, in the table, renamed its column.</li>
+<li>
+<code><a href="../reference/dumbbell_plot.html">dumbbell_plot()</a></code> names the categories it leaves out because they have a value in only one group, where it left them out without a message.</li>
+<li>
+<code><a href="../reference/summary_table.html">summary_table()</a></code> keeps the name of a variable called <code>N</code>, where its row read as part of the variable above, and gives a level called <code>Overall</code> a column name of its own.</li>
+<li>
+<code><a href="../reference/raincloud_plot.html">raincloud_plot()</a></code> draws its box from the quartiles that <code><a href="../reference/outlier_plot.html">outlier_plot()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/geom_boxplot.html" class="external-link">ggplot2::geom_boxplot()</a></code> use, where it used Tukey’s hinges, so that the two plots agree on which values lie beyond the whiskers.</li>
+<li>
+<code><a href="../reference/decompose_plot.html">decompose_plot()</a></code> and <code><a href="../reference/ts_forecast.html">ts_forecast()</a></code>, and so <code>timeseries_plot(forecast = )</code>, round a frequency that is not a whole number down, with a message, as <code><a href="../reference/seasonal_plot.html">seasonal_plot()</a></code> does. With the usual 365.25 / 7 for weekly data, the seasonal component was a staircase and the forecast missed the season.</li>
+<li>
+<code><a href="../reference/timeseries_plot.html">timeseries_plot()</a></code> refuses a <code>time</code> vector whose length differs from that of the series, where it recycled the shorter of the two.</li>
+<li>
+<code><a href="../reference/timeseries_plot.html">timeseries_plot()</a></code> drops the rows with a missing group or time, with a message. The former were joined to the only named group, or drawn with their raw values as the moving average, and the value of the latter entered the average of the last dated points.</li>
+<li>
+<code><a href="../reference/acf_plot.html">acf_plot()</a></code> leaves missing values at the ends out of the length that sets its significance bounds and its number of lags, where they made the bounds too narrow.</li>
+<li>
+<code><a href="../reference/timeseries_plot.html">timeseries_plot()</a></code> accepts a date-time forecast over a <code>Date</code> history, and the reverse, where it stopped.</li>
+<li>
+<code><a href="../reference/seasonal_plot.html">seasonal_plot()</a></code> accepts repeated <code>season_labels</code>, such as the initials of the months, where it stopped.</li>
+<li>
+<code><a href="../reference/effects_plot.html">effects_plot()</a></code>, <code><a href="../reference/interaction_plot.html">interaction_plot()</a></code> and <code><a href="../reference/model_report.html">model_report()</a></code> accept a logical predictor, whether varied, held or used as the moderator. They stopped at <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, or left every line of the figure under <code>NA</code>.</li>
+<li>
+<code><a href="../reference/effects_plot.html">effects_plot()</a></code>, <code><a href="../reference/interaction_plot.html">interaction_plot()</a></code> and <code><a href="../reference/model_report.html">model_report()</a></code> treat dates, date-times and durations as continuous. A date was drawn as one category per day and held at its first value.</li>
+<li>
+<code><a href="../reference/interaction_plot.html">interaction_plot()</a></code> shows moderator percentiles that coincide once, as in an unbalanced 0/1 variable, and falls back on the minimum and maximum when all three do. It also labels the levels of a categorical moderator without padding and gives close numeric values enough digits to differ.</li>
+<li>
+<code><a href="../reference/effects_plot.html">effects_plot()</a></code> and <code><a href="../reference/interaction_plot.html">interaction_plot()</a></code> draw a predictor called <code>fit</code>, <code>lwr</code> or <code>upr</code> against its own values, where the predictions had taken its place.</li>
+<li>
+<code>coefficient_plot(standardise = TRUE)</code> scales the slopes of a model with a predictor whose name needs backticks, such as <code>soil pH</code>. When nothing can be scaled, its axis title and the panel title of <code><a href="../reference/model_report.html">model_report()</a></code> no longer say ‘per SD’.</li>
+<li>
+<code><a href="../reference/coefficient_plot.html">coefficient_plot()</a></code>, <code><a href="../reference/compare_models.html">compare_models()</a></code> and <code><a href="../reference/vif_plot.html">vif_plot()</a></code> show such names without their backticks, and label a factor by variable and level even when its name needs them.</li>
+<li>
+<code><a href="../reference/coefficient_plot.html">coefficient_plot()</a></code> and <code><a href="../reference/format_terms.html">format_terms()</a></code> keep a level such as <code>08:00</code> and a call such as <code>splines::ns(x, 2)</code> whole, where every colon was read as an interaction.</li>
+<li>
+<code><a href="../reference/coefficient_plot.html">coefficient_plot()</a></code> and <code><a href="../reference/compare_models.html">compare_models()</a></code> refuse two terms of one source that would share a row, such as <code>size</code> and <code>b_size</code>, and a term that appears twice. The first showed two estimates as one, and the second failed with an unrelated error.</li>
+<li>
+<code><a href="../reference/tidy_estimates.html">tidy_estimates()</a></code> names the term of a <code>glm</code> with a single coefficient, reports the aliased terms of a <code>glm</code> as it does for an <code>lm</code>, and puts the outcome before each term of a multinomial model.</li>
+<li>
+<code><a href="../reference/tidy_estimates.html">tidy_estimates()</a></code> gives a robust fit from <code><a href="https://rdrr.io/pkg/MASS/man/rlm.html" class="external-link">MASS::rlm()</a></code> its Wald limits, which were missing, and reads the coefficients of an <code>aov</code> fit and the parametric terms of an ‘mgcv’ fit. It refuses a model with several responses by its class.</li>
+<li>Numbers stored as a factor are read by their labels in <code><a href="../reference/tidy_estimates.html">tidy_estimates()</a></code>, <code><a href="../reference/power_curve_plot.html">power_curve_plot()</a></code>, <code><a href="../reference/random_effects_plot.html">random_effects_plot()</a></code>, <code><a href="../reference/posterior_plot.html">posterior_plot()</a></code> and <code><a href="../reference/optimizer_fixef_plot.html">optimizer_fixef_plot()</a></code>. They were replaced by their level codes.</li>
+<li>
+<code><a href="../reference/power_curve_plot.html">power_curve_plot()</a></code> draws the band up to 0 or 1 when a limit passes it, where the band had a gap.</li>
+<li>
+<code><a href="../reference/random_effects_plot.html">random_effects_plot()</a></code> gives each grouping factor of a data frame a panel of its own when <code>group</code> stands beside <code>level</code>, and refuses a level that appears twice in a panel.</li>
+<li>
+<code><a href="../reference/frequentist_bayesian_plot.html">frequentist_bayesian_plot()</a></code> describes an interval in its caption only for a source that has one. With <code>exponentiate = TRUE</code>, its axis names the ratio and its reference line stands at 1.</li>
+<li>
+<code><a href="../reference/check_figure.html">check_figure()</a></code> audits a fill, shape or line type only where the geom draws it. A fill mapped to lines, or to points of the default shape, passed the colour checks although the figure was black, and a shape mapped to lines counted as redundant encoding.</li>
+<li>
+<code><a href="../reference/pca_plot.html">pca_plot()</a></code> and <code><a href="../reference/scree_plot.html">scree_plot()</a></code> drop a column that does not vary, with a message, as the clustering plots do. A constant column stopped them, and one that is constant up to rounding error was scaled to full weight.</li>
+<li>
+<code><a href="../reference/survival_plot.html">survival_plot()</a></code> gives no log-rank test for the curves of a weighted <code>coxph()</code> model, where it read the weights as numbers of subjects.</li>
+<li>
+<code><a href="../reference/qq_plot.html">qq_plot()</a></code> and <code><a href="../reference/model_report.html">model_report()</a></code> draw a weighted fit made with <code>na.exclude</code>, where they stopped with an error.</li>
+<li>
+<code><a href="../reference/timeseries_plot.html">timeseries_plot()</a></code> and <code><a href="../reference/confusion_matrix_plot.html">confusion_matrix_plot()</a></code> drop a missing group or class that a factor holds as a level, with their usual message, where the first joined it to another series and the second left it out without a word. <code><a href="../reference/timeseries_plot.html">timeseries_plot()</a></code> also accepts forecast times from <code><a href="https://rdrr.io/r/base/strptime.html" class="external-link">strptime()</a></code>.</li>
+<li>
+<code><a href="../reference/tidy_estimates.html">tidy_estimates()</a></code> reads the <code>gam</code> part of an <code><a href="https://rdrr.io/pkg/mgcv/man/gamm.html" class="external-link">mgcv::gamm()</a></code> fit.</li>
+<li>
+<code><a href="../reference/qq_plot.html">qq_plot()</a></code>, <code><a href="../reference/residual_diagnostics_plot.html">residual_diagnostics_plot()</a></code> and <code><a href="../reference/influence_plot.html">influence_plot()</a></code> ask for the Pearson residuals of a <code>glm</code> by name, as the Python package does. R itself gives them by default from version 4.6.0 and gave deviance residuals before, so the same figure differed between versions of R. It changes under R 4.5 and earlier. The help pages said deviance residuals.</li>
+<li>
+<code><a href="../reference/interaction_plot.html">interaction_plot()</a></code> shows a numeric moderator at its observed values where the estimation sample holds three or fewer, as the Python package shows every one. A balanced 0/1 variable got a third line at 0.5, which nobody can have. Give <code>moderator_values</code> to choose others.</li>
+<li>
+<code><a href="../reference/pca_plot.html">pca_plot()</a></code> leaves a numeric <code>group</code> out of the columns it analyses by default, as the Python package does. The groups entered the components they were meant to explain. Name the column in <code>cols</code> to keep it.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="depictr-040">depictr 0.4.0<a class="anchor" aria-label="anchor" href="#depictr-040"></a></h2><p class="text-muted">CRAN release: 2026-11-22</p>
 <div class="section level3">
 <h3 id="upgrading-from-the-previous-release-0-4-0">Upgrading from the previous release (0.3.0)<a class="anchor" aria-label="anchor" href="#upgrading-from-the-previous-release-0-4-0"></a></h3>

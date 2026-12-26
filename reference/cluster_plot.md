@@ -58,8 +58,8 @@ cluster_plot(
 - scale:
 
   Whether to scale variables to unit variance before clustering and the
-  PCA. Columns with zero or near-zero variance cannot be scaled and are
-  dropped with a message, as in
+  PCA. Columns with zero variance, or constant up to rounding error,
+  cannot be scaled and are dropped with a message, as in
   [`correlation_heatmap()`](https://pablobernabeu.github.io/depictr/reference/correlation_heatmap.md).
 
 - suggest_k:

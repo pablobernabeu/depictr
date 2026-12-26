@@ -30,7 +30,8 @@ decompose_plot(
 - frequency:
 
   Number of observations per period, such as 12 for monthly data. Taken
-  from `x` when it is a `ts`.
+  from `x` when it is a `ts`. A frequency that is not a whole number,
+  such as 365.25 / 7 for weekly data, is rounded down, with a message.
 
 - method:
 

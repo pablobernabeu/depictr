@@ -7,7 +7,7 @@ forecasts by decomposition (Hyndman & Athanasopoulos, 2021, Section
 unchanged in every cycle (Cleveland et al., 1990). The seasonally
 adjusted series, the data minus that component, is forecast with a
 random walk with drift, and the last cycle of the seasonal component is
-added back. The result reproduces
+added back. For a whole frequency, the result reproduces
 `forecast::stlf(x, method = "rwdrift", s.window = "periodic")`.
 
 ## Usage
@@ -33,7 +33,9 @@ ts_forecast(x, h = 12, frequency = NULL, level = 0.95, lambda = NULL)
 
 - frequency:
 
-  Number of observations per period. Taken from `x` when it is a `ts`.
+  Number of observations per period. Taken from `x` when it is a `ts`. A
+  frequency that is not a whole number, such as 365.25 / 7 for weekly
+  data, is rounded down, with a message.
 
 - level:
 

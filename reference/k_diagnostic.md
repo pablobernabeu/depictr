@@ -51,8 +51,8 @@ k_diagnostic(
 - scale:
 
   Whether to scale variables to unit variance first. Columns with zero
-  or near-zero variance cannot be scaled and are dropped with a message,
-  as in
+  variance, or constant up to rounding error, cannot be scaled and are
+  dropped with a message, as in
   [`correlation_heatmap()`](https://pablobernabeu.github.io/depictr/reference/correlation_heatmap.md).
 
 - nstart:

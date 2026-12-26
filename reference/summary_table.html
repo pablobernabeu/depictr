@@ -117,7 +117,9 @@ of rows are treated as identifiers and skipped. Defaults to <code>20</code>.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with columns <code>variable</code>, <code>statistic</code>, <code>Overall</code>, one
 column per group level and, when the grouping variable has missing values,
-a trailing <code>Missing</code> column. The first row reports <code>N</code>.</p>
+a trailing <code>Missing</code> column. The first row reports <code>N</code>. A group level that
+shares its name with one of the table's own columns, such as <code>Overall</code>, has
+an underscore added to it.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

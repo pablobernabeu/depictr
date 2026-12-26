@@ -22,11 +22,14 @@ confusion_matrix_plot(
 
 - x:
 
-  A binomial `glm`, or the vector of actual classes.
+  A binomial `glm`, or the vector of actual classes. When the prior
+  weights of a `glm` are whole numbers, each row counts as that many
+  cases.
 
 - predicted:
 
   When `x` is an actual-class vector, the matching predicted classes.
+  Pairs with a missing class are dropped, with a message.
 
 - threshold:
 

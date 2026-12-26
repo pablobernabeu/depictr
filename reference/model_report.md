@@ -87,16 +87,15 @@ draws for it (`glm_panels = TRUE`). The residual panel is a
 (Dunn & Smyth, 1996), which are standard normal under a correctly
 specified model whatever the response family, so the band of
 [`qq_plot()`](https://pablobernabeu.github.io/depictr/reference/qq_plot.md)
-applies to them. The standardised deviance residuals of a binary or
-count model are not expected to be normal, so even a correctly specified
-model can put many of them outside that band (about a third, in a
-simulated logistic model with 400 observations). The quantile residuals
-of a binomial or Poisson model are randomised, and even under a correct
-model a run of them occasionally leaves the pointwise band. A departure
-worth acting on persists when the panel is drawn again with another
-`seed`. For a family with no quantile residual here, such as a
-quasi-likelihood family, the Q-Q panel plots the deviance residuals and
-its axis says so.
+applies to them. The standardised Pearson residuals of a binary or count
+model are not expected to be normal, so even a correctly specified model
+can put many of them outside that band (about a third, in a simulated
+logistic model with 400 observations). The quantile residuals of a
+binomial or Poisson model are randomised, and even under a correct model
+a run of them occasionally leaves the pointwise band. A departure worth
+acting on persists when the panel is drawn again with another `seed`.
+For a family with no quantile residual here, such as a quasi-likelihood
+family, the Q-Q panel plots the deviance residuals and its axis says so.
 
 ## References
 

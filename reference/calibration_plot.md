@@ -27,7 +27,8 @@ calibration_plot(
 - x:
 
   A binomial `glm`, the vector of observed outcomes or a named list of
-  models or of (actual, score) pairs to overlay.
+  models or of (actual, score) pairs to overlay. When the prior weights
+  of a `glm` are whole numbers, each row counts as that many cases.
 
 - score:
 

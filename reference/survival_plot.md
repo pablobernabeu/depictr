@@ -93,7 +93,8 @@ survival_plot(
 
 - palette:
 
-  Colours for the groups. Defaults to
+  Colours for the groups, matched by name when the vector is named after
+  them and otherwise in order. Defaults to
   [`depictr_palette()`](https://pablobernabeu.github.io/depictr/reference/depictr_palette.md).
 
 - legend_inside:

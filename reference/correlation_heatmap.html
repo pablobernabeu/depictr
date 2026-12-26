@@ -129,8 +129,8 @@ any correlation is undefined (<code>NA</code>).</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Columns with zero or near-zero variance cannot be correlated and are
-dropped automatically with an informative message, so the warning
+    <p>Columns with zero variance, or constant up to rounding error, cannot
+be correlated and are dropped with a message, so the warning
 <code>"the standard deviation is zero"</code> from <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">stats::cor()</a></code> does not appear. If,
 after dropping them, any cells still come out <code>NA</code>, such as those of two
 variables that never co-occur under <code>"pairwise.complete.obs"</code>, those cells

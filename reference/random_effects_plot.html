@@ -94,7 +94,8 @@ bring the names back.</p>
 with one row per group level and columns such as <code>level</code> or <code>group</code> for
 the level, <code>estimate</code> for the estimate and either <code>conf.low</code> and
 <code>conf.high</code> or <code>std.error</code> for the interval. An
-optional <code>term</code> column facets the plot. A model may have several grouping
+optional <code>term</code> column facets the plot, and so does a <code>group</code> column beside
+<code>level</code> that names several grouping factors. A model may have several grouping
 factors and several terms per factor, correlated or not. The forms
 <code>(1 + x | g)</code>, <code>(1 + x || g)</code> and <code>(1 | g) + (0 + x | g)</code> are all drawn.
 The intervals are the conditional modes plus or minus the normal quantile

@@ -73,11 +73,13 @@ frequentist_bayesian_plot(
 
 - vertical_line_at_x:
 
-  Position of the vertical reference line (`NA` to omit).
+  Position of the vertical reference line (`NA` to omit). With
+  `exponentiate = TRUE` (see `...`), the default is 1.
 
 - title, subtitle, x_lab:
 
-  Title, subtitle and x-axis label.
+  Title, subtitle and x-axis label. With `exponentiate = TRUE`, the
+  default label names the ratio.
 
 - caption:
 

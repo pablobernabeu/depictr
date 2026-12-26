@@ -30,7 +30,9 @@ roc_curve_plot(
 
   A binomial `glm`, the vector of observed outcomes (0 and 1, logical or
   a two-level factor with the positive class second) or a named list of
-  models or of (actual, score) pairs to overlay (see Details).
+  models or of (actual, score) pairs to overlay (see Details). When the
+  prior weights of a `glm` are whole numbers, each row counts as that
+  many cases.
 
 - score:
 

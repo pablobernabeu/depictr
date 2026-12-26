@@ -81,7 +81,9 @@ object.
 ## Details
 
 When a category has several rows per group, the values are averaged.
-Rows with a missing category, value or group are dropped.
+Rows with a missing category, value or group are dropped. A category
+with a value in only one of the groups has no gap to show, so it is left
+out, with a message.
 
 ## Examples
 

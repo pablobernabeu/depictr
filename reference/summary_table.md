@@ -60,7 +60,9 @@ summary_table(
 
 A data frame with columns `variable`, `statistic`, `Overall`, one column
 per group level and, when the grouping variable has missing values, a
-trailing `Missing` column. The first row reports `N`.
+trailing `Missing` column. The first row reports `N`. A group level that
+shares its name with one of the table's own columns, such as `Overall`,
+has an underscore added to it.
 
 ## Details
 

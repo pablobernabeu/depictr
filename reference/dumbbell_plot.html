@@ -139,7 +139,9 @@ level of <code>group</code> minus the first) at the top. Defaults to <code>FALSE
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>When a category has several rows per group, the values are averaged. Rows
-with a missing category, value or group are dropped.</p>
+with a missing category, value or group are dropped. A category with a value
+in only one of the groups has no gap to show, so it is left out, with a
+message.</p>
     </div>
 
     <div class="section level2">

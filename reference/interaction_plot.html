@@ -96,8 +96,10 @@ variable.</p></dd>
 
 <dt id="arg-moderator-values">moderator_values<a class="anchor" aria-label="anchor" href="#arg-moderator-values"></a></dt>
 <dd><p>For a numeric moderator, the values to show, on the
-variable's own scale. Defaults to the 10th, 50th and 90th percentiles in
-the estimation sample.</p></dd>
+variable's own scale. Defaults to the observed values where the estimation
+sample holds three or fewer, as a 0/1 variable does, and otherwise to its
+10th, 50th and 90th percentiles. Percentiles that coincide are shown once,
+and when all three do, the minimum and the maximum are shown.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>

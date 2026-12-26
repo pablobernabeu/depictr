@@ -78,8 +78,8 @@ object.
 
 ## Details
 
-Columns with zero or near-zero variance cannot be correlated and are
-dropped automatically with an informative message, so the warning
+Columns with zero variance, or constant up to rounding error, cannot be
+correlated and are dropped with a message, so the warning
 `"the standard deviation is zero"` from
 [`stats::cor()`](https://rdrr.io/r/stats/cor.html) does not appear. If,
 after dropping them, any cells still come out `NA`, such as those of two

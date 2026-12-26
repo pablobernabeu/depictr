@@ -5,14 +5,14 @@ stats::stl() with s.window = &quot;periodic&quot; estimates a seasonal component
 that repeats unchanged in every cycle (Cleveland et al., 1990). The
 seasonally adjusted series, the data minus that component, is forecast with a
 random walk with drift, and the last cycle of the seasonal component is added
-back. The result reproduces
+back. For a whole frequency, the result reproduces
 forecast::stlf(x, method = &quot;rwdrift&quot;, s.window = &quot;periodic&quot;)."><meta property="og:description" content="A dependency-free forecaster for a single seasonal series, which forecasts
 by decomposition (Hyndman &amp;amp; Athanasopoulos, 2021, Section 5.7).
 stats::stl() with s.window = &quot;periodic&quot; estimates a seasonal component
 that repeats unchanged in every cycle (Cleveland et al., 1990). The
 seasonally adjusted series, the data minus that component, is forecast with a
 random walk with drift, and the last cycle of the seasonal component is added
-back. The result reproduces
+back. For a whole frequency, the result reproduces
 forecast::stlf(x, method = &quot;rwdrift&quot;, s.window = &quot;periodic&quot;)."><meta property="og:image" content="https://pablobernabeu.github.io/depictr/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Spectral:ital,wght@0,500;0,600;1,400&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -69,7 +69,7 @@ by decomposition (Hyndman &amp; Athanasopoulos, 2021, Section 5.7).
 that repeats unchanged in every cycle (Cleveland et al., 1990). The
 seasonally adjusted series, the data minus that component, is forecast with a
 random walk with drift, and the last cycle of the seasonal component is added
-back. The result reproduces
+back. For a whole frequency, the result reproduces
 <code>forecast::stlf(x, method = "rwdrift", s.window = "periodic")</code>.</p>
     </div>
 
@@ -96,7 +96,8 @@ multivariate <code>ts</code> or a matrix with several columns is refused.</p></d
 
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Number of observations per period. Taken from <code>x</code> when it
-is a <code>ts</code>.</p></dd>
+is a <code>ts</code>. A frequency that is not a whole number, such as 365.25 / 7 for
+weekly data, is rounded down, with a message.</p></dd>
 
 
 <dt id="arg-level">level<a class="anchor" aria-label="anchor" href="#arg-level"></a></dt>

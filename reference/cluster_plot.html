@@ -113,8 +113,9 @@ from both before plotting.</p></dd>
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>Whether to scale variables to unit variance before clustering
-and the PCA. Columns with zero or near-zero variance cannot be scaled and
-are dropped with a message, as in <code><a href="correlation_heatmap.html">correlation_heatmap()</a></code>.</p></dd>
+and the PCA. Columns with zero variance, or constant up to rounding error,
+cannot be scaled and are dropped with a message, as in
+<code><a href="correlation_heatmap.html">correlation_heatmap()</a></code>.</p></dd>
 
 
 <dt id="arg-suggest-k">suggest_k<a class="anchor" aria-label="anchor" href="#arg-suggest-k"></a></dt>

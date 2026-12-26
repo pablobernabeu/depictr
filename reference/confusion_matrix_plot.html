@@ -80,12 +80,13 @@ cell.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>A binomial <code>glm</code>, or the vector of actual classes.</p></dd>
+<dd><p>A binomial <code>glm</code>, or the vector of actual classes. When the prior
+weights of a <code>glm</code> are whole numbers, each row counts as that many cases.</p></dd>
 
 
 <dt id="arg-predicted">predicted<a class="anchor" aria-label="anchor" href="#arg-predicted"></a></dt>
 <dd><p>When <code>x</code> is an actual-class vector, the matching predicted
-classes.</p></dd>
+classes. Pairs with a missing class are dropped, with a message.</p></dd>
 
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>

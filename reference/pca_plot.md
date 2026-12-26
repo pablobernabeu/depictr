@@ -33,7 +33,7 @@ pca_plot(
 - cols:
 
   When `x` is a data frame, the numeric columns to analyse (by default,
-  all numeric columns).
+  all numeric columns but the one given as `group`).
 
 - group:
 

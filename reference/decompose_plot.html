@@ -82,7 +82,9 @@ inside the series is an error.</p></dd>
 
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Number of observations per period, such as 12 for monthly
-data. Taken from <code>x</code> when it is a <code>ts</code>.</p></dd>
+data. Taken from <code>x</code> when it is a <code>ts</code>. A frequency that is not a whole
+number, such as 365.25 / 7 for weekly data, is rounded down, with a
+message.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>

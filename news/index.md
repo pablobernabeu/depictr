@@ -1,5 +1,286 @@
 # Changelog
 
+## depictr (development version)
+
+### Fixes
+
+- [`roc_curve_plot()`](https://pablobernabeu.github.io/depictr/reference/roc_curve_plot.md),
+  [`pr_curve_plot()`](https://pablobernabeu.github.io/depictr/reference/pr_curve_plot.md),
+  [`calibration_plot()`](https://pablobernabeu.github.io/depictr/reference/calibration_plot.md),
+  [`gain_plot()`](https://pablobernabeu.github.io/depictr/reference/gain_plot.md),
+  [`lift_plot()`](https://pablobernabeu.github.io/depictr/reference/lift_plot.md)
+  and
+  [`threshold_plot()`](https://pablobernabeu.github.io/depictr/reference/threshold_plot.md)
+  refuse an outcome and a score of different lengths, where they
+  recycled the shorter one and returned a wrong AUC or average
+  precision. The case arises when a model dropped incomplete rows and
+  its fitted values are set beside the full outcome.
+- The same functions match a named `score` list to the models by name,
+  as the help page says, where they matched it by position, so scores
+  listed in another order were read against the wrong outcome. A score
+  list of another length than the models is refused, where it was
+  recycled.
+- The classification plots count each row of a binomial `glm` as many
+  times as its whole-number prior weight says, with a message, where
+  they ignored the weights and gave tabulated data a wrong AUC and
+  confusion matrix. Weights that are not whole numbers are left out,
+  with a message.
+- The classification plots read a `glm` with a `cbind(y, 1 - y)`
+  response as its 0/1 outcomes, where the ROC, precision-recall and
+  gains curves came out wrong without a message.
+- [`confusion_matrix_plot()`](https://pablobernabeu.github.io/depictr/reference/confusion_matrix_plot.md)
+  says how many pairs with a missing class it drops.
+- The quantile residuals of
+  [`residual_diagnostics_plot()`](https://pablobernabeu.github.io/depictr/reference/residual_diagnostics_plot.md)
+  and
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  count every level of a factor response but the first as a success, as
+  [`glm()`](https://rdrr.io/r/stats/glm.html) does. With three or more
+  levels, they put the later levels at 8.13.
+- [`residual_diagnostics_plot()`](https://pablobernabeu.github.io/depictr/reference/residual_diagnostics_plot.md)
+  draws a model with zero prior weights from the rows that took part in
+  the fit, where it stopped.
+  [`influence_plot()`](https://pablobernabeu.github.io/depictr/reference/influence_plot.md)
+  does so under `na.action = na.exclude` too.
+- [`residual_diagnostics_plot()`](https://pablobernabeu.github.io/depictr/reference/residual_diagnostics_plot.md)
+  and
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  plot the deviance residuals of a binomial `glm` whose weights are not
+  whole numbers, where the Q-Q panel was empty. Where the deviance
+  residuals stand in, rows with zero weight are left out, where they
+  added zeros to the sample.
+- [`influence_plot()`](https://pablobernabeu.github.io/depictr/reference/influence_plot.md)
+  draws its leverage guide at twice the mean leverage when a coefficient
+  is aliased, where it counted the aliased coefficient.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  refuses a `status` or `group` whose length differs from that of
+  `time`, where it recycled the shorter vector.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  matches a `palette` named after the groups by name, as the other
+  functions do, where it took the colours in order.
+- The log-rank test of `survival_plot(logrank = TRUE)` counts only the
+  groups that expect an event, as
+  [`survival::survdiff()`](https://rdrr.io/pkg/survival/man/survdiff.html)
+  does. With a group censored before the first event, it used one degree
+  of freedom too many, and a `survfit` object got no test at all.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  refuses a multi-state `survfit` object and one with a curve for each
+  of several `newdata` rows, where it drew the first curve alone or
+  stopped with an unrelated error.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  draws a `survfit` object fitted with weights that are not whole
+  numbers, where it stopped. It gives no log-rank test for a weighted
+  object, and says so, where it read the weights as numbers of subjects.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  draws a group whose label is an empty string, as
+  [`read.csv()`](https://rdrr.io/r/utils/read.table.html) reads a blank
+  cell, where its number at risk was 0 throughout and the log-rank test
+  failed.
+- The median labels and the log-rank statistic of
+  [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  are written in full from 100 up, where 1045 was printed as 1.04e+03.
+- [`correlation_heatmap()`](https://pablobernabeu.github.io/depictr/reference/correlation_heatmap.md),
+  [`cluster_plot()`](https://pablobernabeu.github.io/depictr/reference/cluster_plot.md)
+  and
+  [`k_diagnostic()`](https://pablobernabeu.github.io/depictr/reference/k_diagnostic.md)
+  judge whether a column is constant against the size of its values.
+  They dropped a variable recorded in small units, such as moles per
+  litre, as zero-variance.
+- [`dendrogram_plot()`](https://pablobernabeu.github.io/depictr/reference/dendrogram_plot.md)
+  and
+  [`silhouette_plot()`](https://pablobernabeu.github.io/depictr/reference/silhouette_plot.md)
+  drop a constant column with a message, as
+  [`cluster_plot()`](https://pablobernabeu.github.io/depictr/reference/cluster_plot.md)
+  does. In the dendrogram, such a column stretched every merge height.
+- [`correlation_heatmap()`](https://pablobernabeu.github.io/depictr/reference/correlation_heatmap.md)
+  gives a column with an infinite value `n/a` correlations, and the
+  clustering plots refuse one by name, where both stopped with an
+  unrelated error.
+- [`explore_bivariate()`](https://pablobernabeu.github.io/depictr/reference/explore_bivariate.md)
+  draws the columns named in the call when the data also hold a column
+  called `x` or `y`, where it drew those under the other columns’ axis
+  titles.
+- [`group_comparison_plot()`](https://pablobernabeu.github.io/depictr/reference/group_comparison_plot.md)
+  and
+  [`estimation_plot()`](https://pablobernabeu.github.io/depictr/reference/estimation_plot.md)
+  spread the raw points sideways only, where a rating of 5 could be
+  drawn at 5.4.
+- [`estimation_plot()`](https://pablobernabeu.github.io/depictr/reference/estimation_plot.md),
+  [`raincloud_plot()`](https://pablobernabeu.github.io/depictr/reference/raincloud_plot.md),
+  [`ridgeline_plot()`](https://pablobernabeu.github.io/depictr/reference/ridgeline_plot.md),
+  [`dumbbell_plot()`](https://pablobernabeu.github.io/depictr/reference/dumbbell_plot.md),
+  [`silhouette_plot()`](https://pablobernabeu.github.io/depictr/reference/silhouette_plot.md)
+  and
+  [`summary_table()`](https://pablobernabeu.github.io/depictr/reference/summary_table.md)
+  treat a group whose label is an empty string, as
+  [`read.csv()`](https://rdrr.io/r/utils/read.table.html) reads a blank
+  cell, like any other. They lost its values, stopped or, in the table,
+  renamed its column.
+- [`dumbbell_plot()`](https://pablobernabeu.github.io/depictr/reference/dumbbell_plot.md)
+  names the categories it leaves out because they have a value in only
+  one group, where it left them out without a message.
+- [`summary_table()`](https://pablobernabeu.github.io/depictr/reference/summary_table.md)
+  keeps the name of a variable called `N`, where its row read as part of
+  the variable above, and gives a level called `Overall` a column name
+  of its own.
+- [`raincloud_plot()`](https://pablobernabeu.github.io/depictr/reference/raincloud_plot.md)
+  draws its box from the quartiles that
+  [`outlier_plot()`](https://pablobernabeu.github.io/depictr/reference/outlier_plot.md)
+  and
+  [`ggplot2::geom_boxplot()`](https://ggplot2.tidyverse.org/reference/geom_boxplot.html)
+  use, where it used Tukey’s hinges, so that the two plots agree on
+  which values lie beyond the whiskers.
+- [`decompose_plot()`](https://pablobernabeu.github.io/depictr/reference/decompose_plot.md)
+  and
+  [`ts_forecast()`](https://pablobernabeu.github.io/depictr/reference/ts_forecast.md),
+  and so `timeseries_plot(forecast = )`, round a frequency that is not a
+  whole number down, with a message, as
+  [`seasonal_plot()`](https://pablobernabeu.github.io/depictr/reference/seasonal_plot.md)
+  does. With the usual 365.25 / 7 for weekly data, the seasonal
+  component was a staircase and the forecast missed the season.
+- [`timeseries_plot()`](https://pablobernabeu.github.io/depictr/reference/timeseries_plot.md)
+  refuses a `time` vector whose length differs from that of the series,
+  where it recycled the shorter of the two.
+- [`timeseries_plot()`](https://pablobernabeu.github.io/depictr/reference/timeseries_plot.md)
+  drops the rows with a missing group or time, with a message. The
+  former were joined to the only named group, or drawn with their raw
+  values as the moving average, and the value of the latter entered the
+  average of the last dated points.
+- [`acf_plot()`](https://pablobernabeu.github.io/depictr/reference/acf_plot.md)
+  leaves missing values at the ends out of the length that sets its
+  significance bounds and its number of lags, where they made the bounds
+  too narrow.
+- [`timeseries_plot()`](https://pablobernabeu.github.io/depictr/reference/timeseries_plot.md)
+  accepts a date-time forecast over a `Date` history, and the reverse,
+  where it stopped.
+- [`seasonal_plot()`](https://pablobernabeu.github.io/depictr/reference/seasonal_plot.md)
+  accepts repeated `season_labels`, such as the initials of the months,
+  where it stopped.
+- [`effects_plot()`](https://pablobernabeu.github.io/depictr/reference/effects_plot.md),
+  [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
+  and
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  accept a logical predictor, whether varied, held or used as the
+  moderator. They stopped at
+  [`predict()`](https://rdrr.io/r/stats/predict.html), or left every
+  line of the figure under `NA`.
+- [`effects_plot()`](https://pablobernabeu.github.io/depictr/reference/effects_plot.md),
+  [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
+  and
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  treat dates, date-times and durations as continuous. A date was drawn
+  as one category per day and held at its first value.
+- [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
+  shows moderator percentiles that coincide once, as in an unbalanced
+  0/1 variable, and falls back on the minimum and maximum when all three
+  do. It also labels the levels of a categorical moderator without
+  padding and gives close numeric values enough digits to differ.
+- [`effects_plot()`](https://pablobernabeu.github.io/depictr/reference/effects_plot.md)
+  and
+  [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
+  draw a predictor called `fit`, `lwr` or `upr` against its own values,
+  where the predictions had taken its place.
+- `coefficient_plot(standardise = TRUE)` scales the slopes of a model
+  with a predictor whose name needs backticks, such as `soil pH`. When
+  nothing can be scaled, its axis title and the panel title of
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  no longer say ‘per SD’.
+- [`coefficient_plot()`](https://pablobernabeu.github.io/depictr/reference/coefficient_plot.md),
+  [`compare_models()`](https://pablobernabeu.github.io/depictr/reference/compare_models.md)
+  and
+  [`vif_plot()`](https://pablobernabeu.github.io/depictr/reference/vif_plot.md)
+  show such names without their backticks, and label a factor by
+  variable and level even when its name needs them.
+- [`coefficient_plot()`](https://pablobernabeu.github.io/depictr/reference/coefficient_plot.md)
+  and
+  [`format_terms()`](https://pablobernabeu.github.io/depictr/reference/format_terms.md)
+  keep a level such as `08:00` and a call such as `splines::ns(x, 2)`
+  whole, where every colon was read as an interaction.
+- [`coefficient_plot()`](https://pablobernabeu.github.io/depictr/reference/coefficient_plot.md)
+  and
+  [`compare_models()`](https://pablobernabeu.github.io/depictr/reference/compare_models.md)
+  refuse two terms of one source that would share a row, such as `size`
+  and `b_size`, and a term that appears twice. The first showed two
+  estimates as one, and the second failed with an unrelated error.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  names the term of a `glm` with a single coefficient, reports the
+  aliased terms of a `glm` as it does for an `lm`, and puts the outcome
+  before each term of a multinomial model.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  gives a robust fit from
+  [`MASS::rlm()`](https://rdrr.io/pkg/MASS/man/rlm.html) its Wald
+  limits, which were missing, and reads the coefficients of an `aov` fit
+  and the parametric terms of an ‘mgcv’ fit. It refuses a model with
+  several responses by its class.
+- Numbers stored as a factor are read by their labels in
+  [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md),
+  [`power_curve_plot()`](https://pablobernabeu.github.io/depictr/reference/power_curve_plot.md),
+  [`random_effects_plot()`](https://pablobernabeu.github.io/depictr/reference/random_effects_plot.md),
+  [`posterior_plot()`](https://pablobernabeu.github.io/depictr/reference/posterior_plot.md)
+  and
+  [`optimizer_fixef_plot()`](https://pablobernabeu.github.io/depictr/reference/optimizer_fixef_plot.md).
+  They were replaced by their level codes.
+- [`power_curve_plot()`](https://pablobernabeu.github.io/depictr/reference/power_curve_plot.md)
+  draws the band up to 0 or 1 when a limit passes it, where the band had
+  a gap.
+- [`random_effects_plot()`](https://pablobernabeu.github.io/depictr/reference/random_effects_plot.md)
+  gives each grouping factor of a data frame a panel of its own when
+  `group` stands beside `level`, and refuses a level that appears twice
+  in a panel.
+- [`frequentist_bayesian_plot()`](https://pablobernabeu.github.io/depictr/reference/frequentist_bayesian_plot.md)
+  describes an interval in its caption only for a source that has one.
+  With `exponentiate = TRUE`, its axis names the ratio and its reference
+  line stands at 1.
+- [`check_figure()`](https://pablobernabeu.github.io/depictr/reference/check_figure.md)
+  audits a fill, shape or line type only where the geom draws it. A fill
+  mapped to lines, or to points of the default shape, passed the colour
+  checks although the figure was black, and a shape mapped to lines
+  counted as redundant encoding.
+- [`pca_plot()`](https://pablobernabeu.github.io/depictr/reference/pca_plot.md)
+  and
+  [`scree_plot()`](https://pablobernabeu.github.io/depictr/reference/scree_plot.md)
+  drop a column that does not vary, with a message, as the clustering
+  plots do. A constant column stopped them, and one that is constant up
+  to rounding error was scaled to full weight.
+- [`survival_plot()`](https://pablobernabeu.github.io/depictr/reference/survival_plot.md)
+  gives no log-rank test for the curves of a weighted `coxph()` model,
+  where it read the weights as numbers of subjects.
+- [`qq_plot()`](https://pablobernabeu.github.io/depictr/reference/qq_plot.md)
+  and
+  [`model_report()`](https://pablobernabeu.github.io/depictr/reference/model_report.md)
+  draw a weighted fit made with `na.exclude`, where they stopped with an
+  error.
+- [`timeseries_plot()`](https://pablobernabeu.github.io/depictr/reference/timeseries_plot.md)
+  and
+  [`confusion_matrix_plot()`](https://pablobernabeu.github.io/depictr/reference/confusion_matrix_plot.md)
+  drop a missing group or class that a factor holds as a level, with
+  their usual message, where the first joined it to another series and
+  the second left it out without a word.
+  [`timeseries_plot()`](https://pablobernabeu.github.io/depictr/reference/timeseries_plot.md)
+  also accepts forecast times from
+  [`strptime()`](https://rdrr.io/r/base/strptime.html).
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  reads the `gam` part of an
+  [`mgcv::gamm()`](https://rdrr.io/pkg/mgcv/man/gamm.html) fit.
+- [`qq_plot()`](https://pablobernabeu.github.io/depictr/reference/qq_plot.md),
+  [`residual_diagnostics_plot()`](https://pablobernabeu.github.io/depictr/reference/residual_diagnostics_plot.md)
+  and
+  [`influence_plot()`](https://pablobernabeu.github.io/depictr/reference/influence_plot.md)
+  ask for the Pearson residuals of a `glm` by name, as the Python
+  package does. R itself gives them by default from version 4.6.0 and
+  gave deviance residuals before, so the same figure differed between
+  versions of R. It changes under R 4.5 and earlier. The help pages said
+  deviance residuals.
+- [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
+  shows a numeric moderator at its observed values where the estimation
+  sample holds three or fewer, as the Python package shows every one. A
+  balanced 0/1 variable got a third line at 0.5, which nobody can have.
+  Give `moderator_values` to choose others.
+- [`pca_plot()`](https://pablobernabeu.github.io/depictr/reference/pca_plot.md)
+  leaves a numeric `group` out of the columns it analyses by default, as
+  the Python package does. The groups entered the components they were
+  meant to explain. Name the column in `cols` to keep it.
+
 ## depictr 0.4.0
 
 CRAN release: 2026-11-22
