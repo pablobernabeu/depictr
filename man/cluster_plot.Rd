@@ -38,8 +38,9 @@ entry per row of \code{data}. Rows with missing values in \code{cols} are droppe
 from both before plotting.}
 
 \item{scale}{Whether to scale variables to unit variance before clustering
-and the PCA. Columns with zero or near-zero variance cannot be scaled and
-are dropped with a message, as in \code{\link[=correlation_heatmap]{correlation_heatmap()}}.}
+and the PCA. Columns with zero variance, or constant up to rounding error,
+cannot be scaled and are dropped with a message, as in
+\code{\link[=correlation_heatmap]{correlation_heatmap()}}.}
 
 \item{suggest_k}{Optionally choose \code{k} automatically with a cluster-quality
 diagnostic in place of the supplied \code{k}. Either \code{TRUE} (the

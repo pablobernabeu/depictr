@@ -31,8 +31,8 @@ elbow) or \code{"gap"}.}
 \item{cols}{When \code{data} is a data frame, the numeric columns to use.}
 
 \item{scale}{Whether to scale variables to unit variance first. Columns with
-zero or near-zero variance cannot be scaled and are dropped with a message,
-as in \code{\link[=correlation_heatmap]{correlation_heatmap()}}.}
+zero variance, or constant up to rounding error, cannot be scaled and are
+dropped with a message, as in \code{\link[=correlation_heatmap]{correlation_heatmap()}}.}
 
 \item{nstart}{Number of random starts for \code{\link[stats:kmeans]{stats::kmeans()}}.}
 

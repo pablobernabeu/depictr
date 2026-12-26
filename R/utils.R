@@ -82,42 +82,62 @@ check_conf_level <- function(conf_level, allow_na = FALSE) {
        if (allow_na) ", or NA to leave the limits out", ".", call. = FALSE)
 }
 
-#' Test which of `cols` are (near-)constant
+#' Is a vector constant, or constant up to rounding error?
+#'
+#' The standard deviation is judged against the size of the values, so the
+#' answer does not depend on the unit they are recorded in. A column of nothing
+#' but rounding errors, such as the difference of two equal sums, varies around
+#' zero and is told by its grid: the errors are small multiples of one power of
+#' two, which measurements in a tiny unit never are. A vector with an infinite
+#' value is not constant.
+#' @param v A numeric vector.
+#' @noRd
+is_constant <- function(v) {
+  v <- v[!is.na(v)]
+  if (length(v) < 2) return(TRUE)
+  s <- stats::sd(v)
+  top <- max(abs(v))
+  if (!is.finite(s) || !is.finite(top)) return(FALSE)
+  if (s <= 1e-12 * top) return(TRUE)
+  steps <- v / 2^(floor(log2(top)) - 16)
+  top < 1e-9 && all(steps == round(steps))
+}
+
+#' Test which of `cols` are constant
 #'
 #' A column with no variance has no correlation and cannot be scaled to unit
 #' variance: [stats::cor()] warns and returns `NA`, and [scale()] divides by
-#' zero and returns `NaN`, which [stats::kmeans()] then rejects outright. The
-#' tolerance is the usual `sqrt(.Machine$double.eps)`, so a column that is
-#' constant only up to floating-point noise counts as constant too.
+#' zero and returns `NaN`, which [stats::kmeans()] then rejects outright.
 #' @param data A data frame.
 #' @param cols Column names to test.
 #' @return A named logical vector, one element per column of `cols`.
 #' @noRd
 constant_columns <- function(data, cols) {
-  vapply(cols, function(cn) {
-    v <- data[[cn]][!is.na(data[[cn]])]
-    length(v) < 2 || stats::sd(v) < .Machine$double.eps^0.5
-  }, logical(1))
+  vapply(cols, function(cn) is_constant(data[[cn]]), logical(1))
 }
 
-#' Drop (near-)constant columns of a numeric matrix before scaling it
+#' Drop constant columns of a numeric matrix before scaling it
 #'
 #' Matrix counterpart of `constant_columns()`, for the clustering path where the
 #' data has already been coerced to a matrix of complete cases. [scale()] turns
 #' a constant column into `NaN`, which [stats::kmeans()] rejects with the raw
 #' error `"NA/NaN/Inf in foreign function call"`. Dropping the column with a
 #' message gives the package's own diagnostic, as
-#' [correlation_heatmap()] already does for the same input.
+#' [correlation_heatmap()] already does for the same input. An infinite value has
+#' no distance to the others, so it is refused by column.
 #' @param mat A numeric matrix.
 #' @param what Name of the calling function, used in the message.
 #' @return `mat` without its constant columns.
 #' @noRd
 drop_constant_matrix_columns <- function(mat, what) {
-  is_const <- vapply(seq_len(ncol(mat)), function(j) {
-    v <- mat[, j]
-    v <- v[!is.na(v)]
-    length(v) < 2 || stats::sd(v) < .Machine$double.eps^0.5
-  }, logical(1))
+  infinite <- colSums(is.infinite(mat)) > 0
+  if (any(infinite)) {
+    nm <- colnames(mat) %||% seq_len(ncol(mat))
+    stop(what, "(): infinite value(s) in column(s): ",
+         paste(nm[infinite], collapse = ", "), ".", call. = FALSE)
+  }
+  is_const <- vapply(seq_len(ncol(mat)), function(j) is_constant(mat[, j]),
+                     logical(1))
   if (any(is_const)) {
     nm <- colnames(mat)
     nm <- if (is.null(nm)) which(is_const) else nm[is_const]

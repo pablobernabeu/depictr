@@ -60,7 +60,7 @@ quantiles of the simulated order statistics, which needs no large-sample
 approximation.
 
 The band measures departures from a normal distribution, which the
-residuals of a linear model should follow. The standardised deviance
+residuals of a linear model should follow. The standardised Pearson
 residuals of a non-Gaussian \code{glm} are not expected to be normal, even when
 the model is correctly specified: those of a binary model take only two
 values at each fitted value. Points outside the band then say little about

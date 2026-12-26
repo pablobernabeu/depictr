@@ -111,14 +111,15 @@ estimation_plot <- function(data, y, group, reference = NULL,
   groups <- c(ref, setdiff(groups, ref))
   d[[group]] <- factor(d[[group]], levels = groups)
 
-  vals <- stats::setNames(lapply(groups, function(g) d[[y]][d[[group]] == g]),
-                          groups)
+  # The groups' values, in the order of `groups`. They are looked up by
+  # position, since a group whose label is an empty string has no usable name.
+  vals <- lapply(groups, function(g) d[[y]][d[[group]] == g])
 
   # ---- group means and t-based intervals (upper panel) ---------------------
   # Each element carries its summary row and, for a sparse group, its name --
   # read back below rather than accumulated with `<<-`.
   summ_res <- lapply(groups, function(g) {
-    v <- vals[[g]]
+    v <- vals[[match(g, groups)]]
     nv <- length(v)
     m <- mean(v)
     if (nv < 2) {
@@ -144,12 +145,12 @@ estimation_plot <- function(data, y, group, reference = NULL,
 
   # ---- pairwise differences vs reference with bootstrap CIs (lower panel) --
   others <- setdiff(groups, ref)
-  ref_vals <- vals[[ref]]
+  ref_vals <- vals[[match(ref, groups)]]
   # Each element carries its difference row and, when the bootstrap interval
   # is NA, the group name -- read back below rather than accumulated with
   # `<<-`.
   diffs_res <- lapply(others, function(g) {
-    gv <- vals[[g]]
+    gv <- vals[[match(g, groups)]]
     md <- mean(gv) - mean(ref_vals)
     ci <- boot_diff_ci(gv, ref_vals, conf_level, n_boot)
     es <- effsize_diff(gv, ref_vals)
@@ -178,7 +179,7 @@ estimation_plot <- function(data, y, group, reference = NULL,
     top <- top + ggplot2::geom_jitter(
       data = d,
       ggplot2::aes(x = .data[[group]], y = .data[[y]], colour = .data[[group]]),
-      width = 0.12, alpha = point_alpha, size = 0.9, inherit.aes = FALSE
+      width = 0.12, height = 0, alpha = point_alpha, size = 0.9, inherit.aes = FALSE
     )
   }
   top <- top +
@@ -195,7 +196,7 @@ estimation_plot <- function(data, y, group, reference = NULL,
                    axis.text.x = ggplot2::element_text(face = "bold"))
 
   # ---- lower panel: differences vs reference -------------------------------
-  diff_cols <- cols[as.character(diffs$group)]
+  diff_cols <- cols[match(diffs$group, groups)]
   bottom <- ggplot2::ggplot(diffs, ggplot2::aes(x = .data$group,
                                                 colour = .data$group)) +
     ggplot2::geom_hline(yintercept = 0, linetype = 2,
@@ -324,7 +325,7 @@ group_colours <- function(groups, palette = NULL) {
   if (is.null(palette)) {
     cols <- depictr_palette(length(groups))
   } else if (!is.null(names(palette))) {
-    cols <- palette[groups]
+    cols <- palette[match(groups, names(palette))]
   } else {
     cols <- rep_len(palette, length(groups))
   }

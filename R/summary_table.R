@@ -44,7 +44,9 @@
 #'
 #' @return A data frame with columns `variable`, `statistic`, `Overall`, one
 #'   column per group level and, when the grouping variable has missing values,
-#'   a trailing `Missing` column. The first row reports `N`.
+#'   a trailing `Missing` column. The first row reports `N`. A group level that
+#'   shares its name with one of the table's own columns, such as `Overall`, has
+#'   an underscore added to it.
 #' @export
 #' @examples
 #' summary_table(crop_yield, vars = c("yield", "rainfall", "treatment"))
@@ -81,13 +83,16 @@ summary_table <- function(data, vars = NULL, group = NULL, digits = 1,
   check_columns(data, vars)
 
   groups <- if (is.null(group)) list(Overall = data) else {
-    parts <- c(list(Overall = data), split(data, data[[group]]))
+    parts <- split(data, data[[group]])
+    # A level called as one of the table's own columns gets a distinct name.
+    names(parts) <- distinct_names(names(parts),
+                                   c("variable", "statistic", "Overall"))
+    parts <- c(list(Overall = data), parts)
     # split() drops the rows whose group is missing. Without a column of their
     # own they fall out of every group while Overall still counts them, so the
     # group sizes stop summing to N with nothing on the table to say why.
     if (anyNA(data[[group]])) {
-      na_name <- "Missing"
-      while (na_name %in% names(parts)) na_name <- paste0(na_name, "_")
+      na_name <- distinct_names("Missing", names(parts))
       parts[[na_name]] <- data[is.na(data[[group]]), , drop = FALSE]
     }
     parts
@@ -158,10 +163,22 @@ summary_table <- function(data, vars = NULL, group = NULL, digits = 1,
 
   out <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
   rownames(out) <- NULL
-  # Blank the repeated variable name for readability
-  dup <- duplicated(out$variable)
+  # as.data.frame() would call the column of a blank level V4 or the like.
+  names(out) <- c("variable", "statistic", names(groups))
+  # Blank the repeated variable name for readability. The first row is the
+  # sample size, whose "N" may also be the name of a variable.
+  dup <- c(FALSE, duplicated(out$variable[-1]))
   out$variable[dup] <- ""
   out
+}
+
+# `x` with underscores appended to each name that `taken`, or an earlier element
+# of `x`, already holds.
+distinct_names <- function(x, taken) {
+  while (any(clash <- x %in% taken | duplicated(x))) {
+    x[clash] <- paste0(x[clash], "_")
+  }
+  x
 }
 
 # The format of the cells of a date or date-time column. It is chosen once for

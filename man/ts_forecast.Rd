@@ -16,7 +16,8 @@ multivariate \code{ts} or a matrix with several columns is refused.}
 \item{h}{Forecast horizon: the number of future steps (a positive integer).}
 
 \item{frequency}{Number of observations per period. Taken from \code{x} when it
-is a \code{ts}.}
+is a \code{ts}. A frequency that is not a whole number, such as 365.25 / 7 for
+weekly data, is rounded down, with a message.}
 
 \item{level}{Prediction-interval coverage (a single number strictly between 0
 and 1).}
@@ -43,7 +44,7 @@ by decomposition (Hyndman & Athanasopoulos, 2021, Section 5.7).
 that repeats unchanged in every cycle (Cleveland et al., 1990). The
 seasonally adjusted series, the data minus that component, is forecast with a
 random walk with drift, and the last cycle of the seasonal component is added
-back. The result reproduces
+back. For a whole frequency, the result reproduces
 \code{forecast::stlf(x, method = "rwdrift", s.window = "periodic")}.
 }
 \details{

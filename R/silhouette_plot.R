@@ -74,7 +74,7 @@ silhouette_plot <- function(data, clusters, cols = NULL, scale = TRUE,
       cluster = g,
       index = mean(rows$index),
       label = sprintf("%s  (n=%d, avg=%.2f)", g, nrow(rows),
-                      avg_by_cluster[[g]]),
+                      avg_by_cluster[[match(g, levels(sil$cluster))]]),
       stringsAsFactors = FALSE
     )
   }))
@@ -157,8 +157,8 @@ silhouette_plot <- function(data, clusters, cols = NULL, scale = TRUE,
 #'   elbow) or `"gap"`.
 #' @param cols When `data` is a data frame, the numeric columns to use.
 #' @param scale Whether to scale variables to unit variance first. Columns with
-#'   zero or near-zero variance cannot be scaled and are dropped with a message,
-#'   as in [correlation_heatmap()].
+#'   zero variance, or constant up to rounding error, cannot be scaled and are
+#'   dropped with a message, as in [correlation_heatmap()].
 #' @param nstart Number of random starts for [stats::kmeans()].
 #' @param B Number of reference bootstrap samples for the gap statistic.
 #' @param title Plot title.
@@ -360,7 +360,14 @@ sil_prepare <- function(data, clusters, cols, scale, distance) {
     stop("`data` must be a data frame, numeric matrix or `dist` object.",
          call. = FALSE)
   }
-  if (scale) mat <- scale(mat)
+  if (scale) {
+    mat <- drop_constant_matrix_columns(mat, "silhouette_plot")
+    if (!ncol(mat)) {
+      stop("Need at least one numeric column with non-zero variance.",
+           call. = FALSE)
+    }
+    mat <- scale(mat)
+  }
   f <- droplevels(as.factor(cl))
   # The widths are computed on integer codes, but the bands and the attached
   # table must carry the caller's own labels, so keep the levels here.

@@ -45,6 +45,8 @@ Suggests:
     lme4 (>= 1.1-19),
     lmerTest,
     MASS,
+    mgcv,
+    nnet,
     broom,
     simr,
     knitr,

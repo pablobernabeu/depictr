@@ -1,3 +1,172 @@
+# depictr (development version)
+
+## Fixes
+
+* `roc_curve_plot()`, `pr_curve_plot()`, `calibration_plot()`, `gain_plot()`,
+  `lift_plot()` and `threshold_plot()` refuse an outcome and a score of
+  different lengths, where they recycled the shorter one and returned a wrong
+  AUC or average precision. The case arises when a model dropped incomplete
+  rows and its fitted values are set beside the full outcome.
+* The same functions match a named `score` list to the models by name, as the
+  help page says, where they matched it by position, so scores listed in
+  another order were read against the wrong outcome. A score list of another
+  length than the models is refused, where it was recycled.
+* The classification plots count each row of a binomial `glm` as many times as
+  its whole-number prior weight says, with a message, where they ignored the
+  weights and gave tabulated data a wrong AUC and confusion matrix. Weights
+  that are not whole numbers are left out, with a message.
+* The classification plots read a `glm` with a `cbind(y, 1 - y)` response as
+  its 0/1 outcomes, where the ROC, precision-recall and gains curves came out
+  wrong without a message.
+* `confusion_matrix_plot()` says how many pairs with a missing class it drops.
+* The quantile residuals of `residual_diagnostics_plot()` and `model_report()`
+  count every level of a factor response but the first as a success, as `glm()`
+  does. With three or more levels, they put the later levels at 8.13.
+* `residual_diagnostics_plot()` draws a model with zero prior weights from the
+  rows that took part in the fit, where it stopped. `influence_plot()` does so
+  under `na.action = na.exclude` too.
+* `residual_diagnostics_plot()` and `model_report()` plot the deviance
+  residuals of a binomial `glm` whose weights are not whole numbers, where the
+  Q-Q panel was empty. Where the deviance residuals stand in, rows with zero
+  weight are left out, where they added zeros to the sample.
+* `influence_plot()` draws its leverage guide at twice the mean leverage when a
+  coefficient is aliased, where it counted the aliased coefficient.
+* `survival_plot()` refuses a `status` or `group` whose length differs from
+  that of `time`, where it recycled the shorter vector.
+* `survival_plot()` matches a `palette` named after the groups by name, as the
+  other functions do, where it took the colours in order.
+* The log-rank test of `survival_plot(logrank = TRUE)` counts only the groups
+  that expect an event, as `survival::survdiff()` does. With a group censored
+  before the first event, it used one degree of freedom too many, and a
+  `survfit` object got no test at all.
+* `survival_plot()` refuses a multi-state `survfit` object and one with a curve
+  for each of several `newdata` rows, where it drew the first curve alone or
+  stopped with an unrelated error.
+* `survival_plot()` draws a `survfit` object fitted with weights that are not
+  whole numbers, where it stopped. It gives no log-rank test for a weighted
+  object, and says so, where it read the weights as numbers of subjects.
+* `survival_plot()` draws a group whose label is an empty string, as
+  `read.csv()` reads a blank cell, where its number at risk was 0 throughout
+  and the log-rank test failed.
+* The median labels and the log-rank statistic of `survival_plot()` are written
+  in full from 100 up, where 1045 was printed as 1.04e+03.
+* `correlation_heatmap()`, `cluster_plot()` and `k_diagnostic()` judge whether
+  a column is constant against the size of its values. They dropped a variable
+  recorded in small units, such as moles per litre, as zero-variance.
+* `dendrogram_plot()` and `silhouette_plot()` drop a constant column with a
+  message, as `cluster_plot()` does. In the dendrogram, such a column stretched
+  every merge height.
+* `correlation_heatmap()` gives a column with an infinite value `n/a`
+  correlations, and the clustering plots refuse one by name, where both stopped
+  with an unrelated error.
+* `explore_bivariate()` draws the columns named in the call when the data also
+  hold a column called `x` or `y`, where it drew those under the other columns'
+  axis titles.
+* `group_comparison_plot()` and `estimation_plot()` spread the raw points
+  sideways only, where a rating of 5 could be drawn at 5.4.
+* `estimation_plot()`, `raincloud_plot()`, `ridgeline_plot()`,
+  `dumbbell_plot()`, `silhouette_plot()` and `summary_table()` treat a group
+  whose label is an empty string, as `read.csv()` reads a blank cell, like any
+  other. They lost its values, stopped or, in the table, renamed its column.
+* `dumbbell_plot()` names the categories it leaves out because they have a
+  value in only one group, where it left them out without a message.
+* `summary_table()` keeps the name of a variable called `N`, where its row read
+  as part of the variable above, and gives a level called `Overall` a column
+  name of its own.
+* `raincloud_plot()` draws its box from the quartiles that `outlier_plot()` and
+  `ggplot2::geom_boxplot()` use, where it used Tukey's hinges, so that the two
+  plots agree on which values lie beyond the whiskers.
+* `decompose_plot()` and `ts_forecast()`, and so `timeseries_plot(forecast =
+  )`, round a frequency that is not a whole number down, with a message, as
+  `seasonal_plot()` does. With the usual 365.25 / 7 for weekly data, the
+  seasonal component was a staircase and the forecast missed the season.
+* `timeseries_plot()` refuses a `time` vector whose length differs from that of
+  the series, where it recycled the shorter of the two.
+* `timeseries_plot()` drops the rows with a missing group or time, with a
+  message. The former were joined to the only named group, or drawn with their
+  raw values as the moving average, and the value of the latter entered the
+  average of the last dated points.
+* `acf_plot()` leaves missing values at the ends out of the length that sets
+  its significance bounds and its number of lags, where they made the bounds
+  too narrow.
+* `timeseries_plot()` accepts a date-time forecast over a `Date` history, and
+  the reverse, where it stopped.
+* `seasonal_plot()` accepts repeated `season_labels`, such as the initials of
+  the months, where it stopped.
+* `effects_plot()`, `interaction_plot()` and `model_report()` accept a logical
+  predictor, whether varied, held or used as the moderator. They stopped at
+  `predict()`, or left every line of the figure under `NA`.
+* `effects_plot()`, `interaction_plot()` and `model_report()` treat dates,
+  date-times and durations as continuous. A date was drawn as one category per
+  day and held at its first value.
+* `interaction_plot()` shows moderator percentiles that coincide once, as in an
+  unbalanced 0/1 variable, and falls back on the minimum and maximum when all
+  three do. It also labels the levels of a categorical moderator without
+  padding and gives close numeric values enough digits to differ.
+* `effects_plot()` and `interaction_plot()` draw a predictor called `fit`,
+  `lwr` or `upr` against its own values, where the predictions had taken its
+  place.
+* `coefficient_plot(standardise = TRUE)` scales the slopes of a model with a
+  predictor whose name needs backticks, such as `soil pH`. When nothing can be
+  scaled, its axis title and the panel title of `model_report()` no longer say
+  'per SD'.
+* `coefficient_plot()`, `compare_models()` and `vif_plot()` show such names
+  without their backticks, and label a factor by variable and level even when
+  its name needs them.
+* `coefficient_plot()` and `format_terms()` keep a level such as `08:00` and a
+  call such as `splines::ns(x, 2)` whole, where every colon was read as an
+  interaction.
+* `coefficient_plot()` and `compare_models()` refuse two terms of one source
+  that would share a row, such as `size` and `b_size`, and a term that appears
+  twice. The first showed two estimates as one, and the second failed with an
+  unrelated error.
+* `tidy_estimates()` names the term of a `glm` with a single coefficient,
+  reports the aliased terms of a `glm` as it does for an `lm`, and puts the
+  outcome before each term of a multinomial model.
+* `tidy_estimates()` gives a robust fit from `MASS::rlm()` its Wald limits,
+  which were missing, and reads the coefficients of an `aov` fit and the
+  parametric terms of an 'mgcv' fit. It refuses a model with several responses
+  by its class.
+* Numbers stored as a factor are read by their labels in `tidy_estimates()`,
+  `power_curve_plot()`, `random_effects_plot()`, `posterior_plot()` and
+  `optimizer_fixef_plot()`. They were replaced by their level codes.
+* `power_curve_plot()` draws the band up to 0 or 1 when a limit passes it,
+  where the band had a gap.
+* `random_effects_plot()` gives each grouping factor of a data frame a panel of
+  its own when `group` stands beside `level`, and refuses a level that appears
+  twice in a panel.
+* `frequentist_bayesian_plot()` describes an interval in its caption only for a
+  source that has one. With `exponentiate = TRUE`, its axis names the ratio and
+  its reference line stands at 1.
+* `check_figure()` audits a fill, shape or line type only where the geom draws
+  it. A fill mapped to lines, or to points of the default shape, passed the
+  colour checks although the figure was black, and a shape mapped to lines
+  counted as redundant encoding.
+* `pca_plot()` and `scree_plot()` drop a column that does not vary, with a
+  message, as the clustering plots do. A constant column stopped them, and one
+  that is constant up to rounding error was scaled to full weight.
+* `survival_plot()` gives no log-rank test for the curves of a weighted
+  `coxph()` model, where it read the weights as numbers of subjects.
+* `qq_plot()` and `model_report()` draw a weighted fit made with `na.exclude`,
+  where they stopped with an error.
+* `timeseries_plot()` and `confusion_matrix_plot()` drop a missing group or
+  class that a factor holds as a level, with their usual message, where the
+  first joined it to another series and the second left it out without a word.
+  `timeseries_plot()` also accepts forecast times from `strptime()`.
+* `tidy_estimates()` reads the `gam` part of an `mgcv::gamm()` fit.
+* `qq_plot()`, `residual_diagnostics_plot()` and `influence_plot()` ask for the
+  Pearson residuals of a `glm` by name, as the Python package does. R itself
+  gives them by default from version 4.6.0 and gave deviance residuals before,
+  so the same figure differed between versions of R. It changes under R 4.5 and
+  earlier. The help pages said deviance residuals.
+* `interaction_plot()` shows a numeric moderator at its observed values where
+  the estimation sample holds three or fewer, as the Python package shows every
+  one. A balanced 0/1 variable got a third line at 0.5, which nobody can have.
+  Give `moderator_values` to choose others.
+* `pca_plot()` leaves a numeric `group` out of the columns it analyses by
+  default, as the Python package does. The groups entered the components they
+  were meant to explain. Name the column in `cols` to keep it.
+
 # depictr 0.4.0
 
 ## Upgrading from the previous release (0.3.0)

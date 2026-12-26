@@ -28,13 +28,15 @@ influence_plot <- function(model, n_label = 3, colour = depictr_brand(),
   }
   # Without the rows na.exclude left out, which would otherwise count towards n
   # in the 2p/n leverage threshold.
-  df <- drop_excluded_rows(data.frame(
-    leverage = stats::hatvalues(model),
-    residual = stats::rstudent(model),
-    cook = stats::cooks.distance(model)
-  ), model)
+  fit <- rows_in_fit(model)$model
+  df <- data.frame(
+    leverage = stats::hatvalues(fit),
+    residual = studentised_residuals(fit),
+    cook = stats::cooks.distance(fit)
+  )
   df$label <- rownames(df)
-  p <- length(stats::coef(model))
+  # The leverages sum to the rank, which leaves out aliased coefficients.
+  p <- model$rank
   n <- nrow(df)
   lev_thresh <- 2 * p / n
 
@@ -75,7 +77,7 @@ influence_plot <- function(model, n_label = 3, colour = depictr_brand(),
 #' approximation.
 #'
 #' The band measures departures from a normal distribution, which the
-#' residuals of a linear model should follow. The standardised deviance
+#' residuals of a linear model should follow. The standardised Pearson
 #' residuals of a non-Gaussian `glm` are not expected to be normal, even when
 #' the model is correctly specified: those of a binary model take only two
 #' values at each fitted value. Points outside the band then say little about
@@ -113,7 +115,7 @@ qq_plot <- function(x, colour = depictr_brand(), title = NULL,
                     band_fill = depictr_reference(), seed = NULL) {
   band_type <- match.arg(band_type)
   if (inherits(x, "lm")) {
-    vals <- stats::rstandard(x)
+    vals <- standardised_residuals(rows_in_fit(x)$model)
     y_lab <- y_lab %||% "Standardised residuals"
   } else {
     if (!is.numeric(x)) stop("`x` must be numeric or a model.", call. = FALSE)
@@ -139,6 +141,32 @@ qq_plot <- function(x, colour = depictr_brand(), title = NULL,
     ggplot2::stat_qq_line(colour = depictr_reference(), linetype = 2) +
     ggplot2::labs(x = x_lab, y = y_lab, title = title) +
     theme_depictr()
+}
+
+#' Standardised and studentised residuals, of one type under every version of R
+#'
+#' For a `glm`, rstandard() and rstudent() use Pearson residuals from R 4.6.0 and
+#' used deviance residuals before. The Pearson residuals are asked for by name,
+#' as in the Python twin.
+#' @param fit A fitted `lm` or `glm`.
+#' @noRd
+standardised_residuals <- function(fit) {
+  if (inherits(fit, "glm")) return(stats::rstandard(fit, type = "pearson"))
+  stats::rstandard(fit)
+}
+
+#' @rdname standardised_residuals
+#' @noRd
+studentised_residuals <- function(fit) {
+  if (!inherits(fit, "glm")) return(stats::rstudent(fit))
+  # A family whose dispersion is known has no scale to estimate afresh.
+  known <- fit$family$dispersion
+  if (fit$family$family %in% c("binomial", "poisson") ||
+        (!is.null(known) && !is.na(known))) {
+    return(standardised_residuals(fit))
+  }
+  infl <- stats::influence(fit, do.coef = FALSE)
+  infl$pear.res / (infl$sigma * sqrt(1 - infl$hat))
 }
 
 #' Confidence band for a normal Q-Q plot

@@ -14,7 +14,9 @@ threshold_plot(
 }
 \arguments{
 \item{x}{A binomial \code{glm}, or the vector of observed outcomes (0 and 1,
-logical or a two-level factor with the positive class second).}
+logical or a two-level factor with the positive class second). When the
+prior weights of a \code{glm} are whole numbers, each row counts as that many
+cases.}
 
 \item{score}{When \code{x} is an outcome vector, the matching scores or predicted
 probabilities.}

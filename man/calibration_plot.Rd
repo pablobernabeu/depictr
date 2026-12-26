@@ -15,7 +15,8 @@ calibration_plot(
 }
 \arguments{
 \item{x}{A binomial \code{glm}, the vector of observed outcomes or a named list of
-models or of (actual, score) pairs to overlay.}
+models or of (actual, score) pairs to overlay. When the prior weights of a
+\code{glm} are whole numbers, each row counts as that many cases.}
 
 \item{score}{When \code{x} is an outcome vector, the matching predicted
 probabilities, or a list of them for several models.}

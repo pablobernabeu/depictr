@@ -51,9 +51,10 @@ frequentist legend label, which helps when the title names the Bayesian
 prior.}
 
 \item{vertical_line_at_x}{Position of the vertical reference line (\code{NA} to
-omit).}
+omit). With \code{exponentiate = TRUE} (see \code{...}), the default is 1.}
 
-\item{title, subtitle, x_lab}{Title, subtitle and x-axis label.}
+\item{title, subtitle, x_lab}{Title, subtitle and x-axis label. With
+\code{exponentiate = TRUE}, the default label names the ratio.}
 
 \item{caption}{Plot caption. The default (\code{NULL}) names the level of each
 source's intervals. Pass \code{NA} to omit the caption.}

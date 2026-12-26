@@ -54,8 +54,8 @@ frame and displays them as a colour-coded heatmap, optionally annotated with
 the correlation values.
 }
 \details{
-Columns with zero or near-zero variance cannot be correlated and are
-dropped automatically with an informative message, so the warning
+Columns with zero variance, or constant up to rounding error, cannot
+be correlated and are dropped with a message, so the warning
 \code{"the standard deviation is zero"} from \code{\link[stats:cor]{stats::cor()}} does not appear. If,
 after dropping them, any cells still come out \code{NA}, such as those of two
 variables that never co-occur under \code{"pairwise.complete.obs"}, those cells

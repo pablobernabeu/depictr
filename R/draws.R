@@ -253,7 +253,7 @@ extract_draws_df <- function(x) {
     n <- nrow(x)
     return(data.frame(
       term  = as.character(x[[par_col[1]]]),
-      .value = as.numeric(x[[val_col[1]]]),
+      .value = as_number(x[[val_col[1]]]),
       .draw = stats::ave(seq_len(n), x[[par_col[1]]], FUN = seq_along),
       stringsAsFactors = FALSE
     ))

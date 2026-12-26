@@ -91,6 +91,8 @@ journal that caps text size, as Nature does at 7 pt, pass the cap as
 `max_text_pt`.
 
 ```r
+library(depictr)
+
 check_figure(explore_distribution(lexical_decision, RT, group = condition),
              width_cm = 8.9)
 ```

@@ -138,6 +138,7 @@ compare_models <- function(...,
   # while Bayesian summaries often use "Intercept" or "b_Intercept". Collapsing
   # the aliases to a single canonical name lets the overlay (and faceting) match
   # the term, instead of producing two near-identical rows/panels.
+  est$given <- est$term
   est$term[est$term %in% c("Intercept", "b_Intercept")] <- "(Intercept)"
 
   # Judged before the intercept is dropped, so labelling a term that is merely
@@ -146,7 +147,7 @@ compare_models <- function(...,
 
   intercept_dropped <- FALSE
   if (!intercept) {
-    is_intercept <- est$term %in% c("(Intercept)", "Intercept", "b_Intercept")
+    is_intercept <- is_intercept_term(est$term)
     intercept_dropped <- any(is_intercept)
     est <- est[!is_intercept, , drop = FALSE]
   }
@@ -175,6 +176,11 @@ compare_models <- function(...,
   }
   labels <- merge_pretty_labels(labels, auto)
   est$label <- make_labels(est$term, labels, interaction)
+  for (s in unique(est$source)) {
+    own <- est$source == s
+    check_shared_rows(est$given[own], est$label[own], source = s)
+  }
+  est$given <- NULL
 
   label_levels <- unique(est$label)
   if (order != "none") {

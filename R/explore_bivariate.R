@@ -51,7 +51,8 @@ explore_bivariate <- function(data, x, y, method = "lm", palette = NULL,
   }
 
   if (x_num && y_num) {
-    return(scatter_trend(d, x, y, method = method, title = title,
+    # Injected, since a bare `x` or `y` would name a column so called first.
+    return(scatter_trend(d, !!x, !!y, method = method, title = title,
                          x_lab = x_lab, y_lab = y_lab))
   }
 

@@ -12,7 +12,8 @@
 #'
 #' @param x A binomial `glm`, the vector of observed outcomes (0 and 1, logical
 #'   or a two-level factor with the positive class second) or a named list of
-#'   models or of (actual, score) pairs to overlay.
+#'   models or of (actual, score) pairs to overlay. When the prior weights of a
+#'   `glm` are whole numbers, each row counts as that many cases.
 #' @param score When `x` is an outcome vector, the matching scores or predicted
 #'   probabilities, or a list of them for several models.
 #' @param colour Curve colour for a single model. Defaults to the depictr brand

@@ -15,7 +15,7 @@
 #' (Gelman & Hill, 2007). The Q-Q panel plots randomised quantile residuals
 #' (Dunn & Smyth, 1996), which are standard normal under a correctly specified
 #' model whatever the response family, so the band of [qq_plot()] applies to
-#' them. The standardised deviance residuals of a binary or count model are
+#' them. The standardised Pearson residuals of a binary or count model are
 #' not expected to be normal, so even a correctly specified model can put many
 #' of them outside that band (about a third, in a simulated logistic model with
 #' 400 observations). The quantile residuals of a binomial or Poisson model are
@@ -73,16 +73,17 @@ model_report <- function(model, predictor = NULL, standardise = TRUE,
   preds <- raw$predictors
   if (length(preds) == 0) stop("The model has no predictors.", call. = FALSE)
   if (is.null(predictor)) {
-    numeric_preds <- setdiff(preds[vapply(raw$data[preds], is.numeric,
-                                          logical(1))], raw$categorical)
-    predictor <- if (length(numeric_preds)) numeric_preds[1] else preds[1]
+    continuous <- setdiff(preds, raw$categorical)
+    predictor <- if (length(continuous)) continuous[1] else preds[1]
   } else {
     predictor <- resolve_predictor(predictor, raw, "predictor")
   }
 
   p_coef <- coefficient_plot(
     model, standardise = standardise,
-    title = if (standardise) {
+    # A model whose inputs cannot be traced keeps its raw slopes, with a
+    # warning.
+    title = if (standardise && !is.null(input_scales(model, 1))) {
       "Coefficients (per SD of continuous predictors)"
     } else {
       "Coefficients"

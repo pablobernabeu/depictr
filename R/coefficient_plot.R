@@ -148,6 +148,8 @@ coefficient_plot <- function(x,
   if (standardise) {
     est <- standardise_estimates(est, x, sd_multiple)
     contrasts_unscaled <- isTRUE(attr(est, "contrasts_unscaled"))
+    # The axis says what was drawn, so not 'per SD' where nothing was scaled.
+    standardise <- !isTRUE(attr(est, "unscaled"))
   }
   # Exponentiated after standardising, so a standardised slope becomes a ratio
   # per SD of its predictor.
@@ -168,7 +170,7 @@ coefficient_plot <- function(x,
 
   intercept_dropped <- FALSE
   if (!intercept) {
-    is_intercept <- est$term %in% c("(Intercept)", "Intercept", "b_Intercept")
+    is_intercept <- is_intercept_term(est$term)
     intercept_dropped <- any(is_intercept)
     est <- est[!is_intercept, , drop = FALSE]
   }
@@ -190,6 +192,7 @@ coefficient_plot <- function(x,
   est <- order_terms(est, order)
 
   if (!positional) est$label <- make_labels(est$term, labels, interaction)
+  check_shared_rows(est$term, est$label)
   est$label <- factor(est$label, levels = est$label)
 
   p <- ggplot2::ggplot(
@@ -256,7 +259,9 @@ pretty_coef_map <- function(x, interaction = "times") {
                      "lmerModLmerTest"))) {
     return(NULL)
   }
-  tl <- tryCatch(attr(stats::terms(x), "term.labels"), error = function(e) NULL)
+  tt <- tryCatch(stats::terms(x), error = function(e) NULL)
+  tl <- attr(tt, "term.labels")
+  fac <- attr(tt, "factors")
   mm <- tryCatch(stats::model.matrix(x), error = function(e) NULL)
   if (is.null(tl) || is.null(mm)) return(NULL)
   assign <- attr(mm, "assign")
@@ -269,20 +274,22 @@ pretty_coef_map <- function(x, interaction = "times") {
     a <- assign[i]
     if (a < 1 || a > length(tl)) next                 # intercept / unknown
     # model.matrix() names an interaction column by joining one piece per
-    # variable with ":", in the order of the term label, so the pieces line
-    # up with the variables. A level that itself holds a colon breaks the
-    # alignment, and such a column is left to format_terms().
-    vars <- strsplit(tl[a], ":", fixed = TRUE)[[1]]
-    pieces <- strsplit(cols[i], ":", fixed = TRUE)[[1]]
-    if (length(pieces) != length(vars)) next
-    extends <- startsWith(pieces, vars) & nchar(pieces) > nchar(vars)
+    # variable with ":", in the order of the term's variables. Each piece starts
+    # with its variable, so the variables find the joints, where a split at every
+    # colon would also cut a level such as 08:00 or a call such as
+    # splines::ns(x, 2).
+    vars <- rownames(fac)[fac[, a] > 0]
+    pieces <- split_at_variables(cols[i], vars)
+    if (is.null(pieces)) next
+    extends <- nchar(pieces) > nchar(vars)
     if (!any(extends)) next                           # continuous: format_terms
-    is_level <- extends & (vars %in% factors | sum(assign == a) > 1L)
+    names_shown <- strip_backticks(vars)
+    is_level <- extends & (names_shown %in% factors | sum(assign == a) > 1L)
     pieces[is_level] <- paste0(
-      vars[is_level], ": ",
+      names_shown[is_level], ": ",
       substring(pieces[is_level], nchar(vars[is_level]) + 1L)
     )
-    pieces[extends & !is_level] <- vars[extends & !is_level]
+    pieces[!is_level] <- names_shown[!is_level]
     val <- gsub("_", " ", paste(pieces, collapse = sep), fixed = TRUE)
     out[cols[i]] <- val
     out[paste0("b_", cols[i])] <- val   # align a brms b_-prefixed summary term
@@ -290,6 +297,48 @@ pretty_coef_map <- function(x, interaction = "times") {
   # Continuous terms are left to format_terms(), which also handles their
   # b_-prefixed Bayesian counterparts, so the two still align.
   if (length(out)) out else NULL
+}
+
+#' Split a model-matrix column name at the variables of its term
+#'
+#' @param col A column name, such as `x:groupb`.
+#' @param vars The variables of its term, in order, as the terms name them.
+#' @return One piece per variable, or `NULL` when the name does not hold them.
+#' @noRd
+split_at_variables <- function(col, vars) {
+  if (!startsWith(col, vars[1])) return(NULL)
+  pieces <- character(length(vars))
+  for (j in seq_along(vars)[-1L]) {
+    skip <- nchar(vars[j - 1L])
+    at <- regexpr(paste0(":", vars[j]), substring(col, skip + 1L), fixed = TRUE)
+    if (at < 0) return(NULL)
+    pieces[j - 1L] <- substring(col, 1L, skip + at - 1L)
+    col <- substring(col, skip + at + 1L)
+  }
+  pieces[length(vars)] <- col
+  pieces
+}
+
+#' Refuse two coefficients that would be drawn on one row
+#'
+#' Either two terms with one display label, such as `size` and `b_size`, or a
+#' term that appears twice in one table.
+#' @param terms,labels Parallel vectors of raw terms and their display labels.
+#' @param source Name of the model or table, when several are compared.
+#' @noRd
+check_shared_rows <- function(terms, labels, source = NULL) {
+  shared <- unique(labels[duplicated(labels)])
+  if (!length(shared)) return(invisible(NULL))
+  here <- if (!is.null(source)) paste0(" in '", source, "'")
+  alike <- unique(terms[labels == shared[1]])
+  if (length(alike) > 1) {
+    stop("Terms ", and_list(alike), here, " share the label '", shared[1],
+         "', so they would be drawn on one row. Rename one with `labels`, or ",
+         "leave it out of the table.", call. = FALSE)
+  }
+  stop("The term ", alike, " appears more than once", here, ", so its rows ",
+       "could not be told apart. Give each row a term of its own.",
+       call. = FALSE)
 }
 
 #' Merge the automatic label maps of several sources, the first one winning
@@ -324,7 +373,8 @@ merge_pretty_labels <- function(user, auto) {
 #' such as `poly()` or `ns()` bases are left unscaled with a message.
 #'
 #' Needs a fitted model. For a data-frame input, or a model whose columns
-#' cannot be traced back to its inputs, it warns and returns `est` unchanged.
+#' cannot be traced back to its inputs, it warns and returns `est` unchanged but
+#' for an `unscaled` attribute, which keeps 'per SD' off the axis label.
 #' The result carries a `contrasts_unscaled` attribute, `TRUE` when a column
 #' involves a factor or binary input, for the axis label.
 #' @noRd
@@ -332,12 +382,14 @@ standardise_estimates <- function(est, x, sd_multiple = 1) {
   if (inherits(x, "data.frame")) {
     warning("`standardise` needs a fitted model, not a data frame; ignoring it.",
             call. = FALSE)
+    attr(est, "unscaled") <- TRUE
     return(est)
   }
   sc <- input_scales(x, sd_multiple)
   if (is.null(sc)) {
     warning("Could not trace the model's coefficients to its inputs, so ",
             "`standardise` is ignored.", call. = FALSE)
+    attr(est, "unscaled") <- TRUE
     return(est)
   }
   hit <- match(est$term, names(sc$multiplier))
@@ -390,7 +442,12 @@ input_scales <- function(x, sd_multiple) {
   if (any(assign > 0) && (length(fac) == 0 || max(assign) > ncol(fac))) {
     return(NULL)
   }
-  inputs_of <- function(a) rownames(fac)[fac[, a] > 0]
+  # The terms put a name such as `soil pH` in backticks, and the model frame
+  # does not.
+  inputs <- rownames(fac)
+  bare <- strip_backticks(inputs)
+  inputs <- ifelse(inputs %in% names(mf), inputs, bare)
+  inputs_of <- function(a) inputs[fac[, a] > 0]
   used <- unique(unlist(lapply(unique(assign[assign > 0]), inputs_of)))
   if (!all(used %in% names(mf))) return(NULL)
 

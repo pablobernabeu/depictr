@@ -38,7 +38,9 @@ of rows are treated as identifiers and skipped. Defaults to \code{20}.}
 \value{
 A data frame with columns \code{variable}, \code{statistic}, \code{Overall}, one
 column per group level and, when the grouping variable has missing values,
-a trailing \code{Missing} column. The first row reports \code{N}.
+a trailing \code{Missing} column. The first row reports \code{N}. A group level that
+shares its name with one of the table's own columns, such as \code{Overall}, has
+an underscore added to it.
 }
 \description{
 Builds the kind of descriptive table that opens many empirical papers:

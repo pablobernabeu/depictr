@@ -482,7 +482,7 @@ test_that("model_report() draws the GLM panels for a glm", {
 })
 
 test_that("a correct logistic model stays inside the model_report() Q-Q band", {
-  # About a third of the standardised deviance residuals of a correctly
+  # Many of the standardised Pearson residuals of a correctly
   # specified logistic model fell outside the band, the picture of a broken
   # model. Quantile residuals are standard normal under the model.
   withr::local_seed(2026)
@@ -581,4 +581,17 @@ test_that("qq band has ~nominal pointwise coverage and detects heavy tails", {
     sum(sort(v) < bd$lower | sort(v) > bd$upper)
   }))
   expect_gt(out_t, 3 * out_n)
+})
+
+test_that("the residuals of a glm are Pearson residuals by name", {
+  fit <- glm(round(yield * 3) ~ rainfall, family = poisson, data = crop_yield)
+  pearson <- unname(rstandard(fit, type = "pearson"))
+  expect_gt(max(abs(pearson - rstandard(fit, type = "deviance"))), 0.1)
+  expect_equal(qq_plot(fit)$data$sample, pearson)
+  expect_equal(influence_plot(fit)$data$residual, pearson)
+  # With a dispersion to estimate, each is scaled without its own observation.
+  fit <- glm(yield + 1 ~ rainfall, family = Gamma, data = crop_yield)
+  refit <- influence(fit, do.coef = FALSE)
+  expect_equal(influence_plot(fit)$data$residual,
+               unname(refit$pear.res / (refit$sigma * sqrt(1 - refit$hat))))
 })
