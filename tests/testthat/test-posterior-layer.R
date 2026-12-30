@@ -731,6 +731,30 @@ test_that("frequentist_bayesian_plot() drops the centred intercept of brms", {
   expect_identical(drawn_labels(p), "x")
 })
 
+test_that("frequentist_bayesian_plot() drops the centred thresholds of brms", {
+  set.seed(24)
+  draws <- as.data.frame(matrix(rnorm(500), 100, dimnames = list(
+    NULL, c("b_Intercept[1]", "b_Intercept[2]", "b_x", "Intercept[1]",
+            "Intercept[2]"))))
+  est <- data.frame(term = c("x", "Intercept[1]"), estimate = c(0, 0),
+                    conf.low = c(-1, -1), conf.high = c(1, 1))
+  # They are no intercept that `intercept = FALSE` leaves out.
+  for (intercept in c(TRUE, FALSE)) {
+    expect_warning(
+      p <- suppressMessages(
+        frequentist_bayesian_plot(est, draws, intercept = intercept)),
+      paste("Dropped Intercept[1] and Intercept[2], which brms records for the",
+            "centred predictors, and kept b_Intercept[1] and b_Intercept[2]."),
+      fixed = TRUE
+    )
+    expect_setequal(drawn_labels(p), c("x", "Intercept[1]"))
+  }
+  # A lone centred threshold has no counterpart and stays.
+  expect_no_warning(p <- suppressMessages(
+    frequentist_bayesian_plot(est, draws[c("b_x", "Intercept[1]")])))
+  expect_setequal(drawn_labels(p), c("x", "Intercept[1]"))
+})
+
 test_that("frequentist_bayesian_plot() draws only the terms both inputs share", {
   # Regression: a posterior's sigma was drawn as a slab with no frequentist
   # counterpart, and a frequentist term with no posterior stood alone too.

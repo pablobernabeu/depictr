@@ -98,10 +98,11 @@ are read as in \code{\link[=posterior_plot]{posterior_plot()}}, so a draws objec
 keeps only those. When a plain data frame or matrix of draws holds both
 \code{b_Intercept} and \code{Intercept}, as a full export of a \code{brms} fit does, the
 latter, which belongs to the centred predictors, is dropped with a warning.
-Any other two terms that would share a label, such as \code{b_rainfall} and
-\code{rainfall}, are an error. With draws, only the terms both sides share are
-drawn, and a message names any dropped, such as a \code{sigma} in the posterior.
-The forest plot of summaries draws every term of either input.
+So is each centred threshold of an ordinal fit, such as \code{Intercept[1]} beside
+\code{b_Intercept[1]}. Any other two terms that would share a label, such as
+\code{b_rainfall} and \code{rainfall}, are an error. With draws, only the terms both
+sides share are drawn, and a message names any dropped, such as a \code{sigma} in
+the posterior. The forest plot of summaries draws every term of either input.
 
 \code{conf_level} is the level of every interval the function computes. For a
 frequentist model, that is its confidence interval. For posterior draws, it

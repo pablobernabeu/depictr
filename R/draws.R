@@ -241,16 +241,21 @@ drop_log_densities <- function(long, col = "term") {
 #' brms samples the intercept at the mean of the predictors, `Intercept`, and
 #' derives from it the intercept of the model as written, `b_Intercept`. A plain
 #' table or matrix of a fit's draws holds both. The second is the counterpart of
-#' the frequentist intercept, and both would take the label 'Intercept'. A brms
-#' fit and a draws object have lost the first in `extract_draws()`. The Python
-#' twin gives the same warning.
+#' the frequentist intercept, and both would take the label 'Intercept'. An
+#' ordinal fit has such a pair for each threshold, as `Intercept[1]` and
+#' `b_Intercept[1]`. A brms fit and a draws object have lost the first of a pair
+#' in `extract_draws()`. The Python twin gives the same warning.
 #' @param long A long draws table from `extract_draws()`.
 #' @noRd
 drop_centred_intercept <- function(long) {
-  if (!all(c("b_Intercept", "Intercept") %in% long$term)) return(long)
-  warning("Dropped Intercept, which brms records for the centred predictors, ",
-          "and kept b_Intercept.", call. = FALSE)
-  long[long$term != "Intercept", , drop = FALSE]
+  terms <- unique(long$term)
+  centred <- terms[grepl("^Intercept(\\[.*\\])?$", terms) &
+                     paste0("b_", terms) %in% terms]
+  if (!length(centred)) return(long)
+  warning("Dropped ", and_list(centred), ", which brms records for the centred ",
+          "predictors, and kept ", and_list(paste0("b_", centred)), ".",
+          call. = FALSE)
+  long[!long$term %in% centred, , drop = FALSE]
 }
 
 #' @noRd

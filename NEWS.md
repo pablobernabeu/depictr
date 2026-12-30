@@ -148,7 +148,8 @@
   twice in a panel.
 * `frequentist_bayesian_plot()` drops the centred `Intercept` from a plain data
   frame or matrix of draws that also holds `b_Intercept`, as a full export of a
-  brms fit does, with a warning, where it stopped.
+  brms fit does, with a warning, where it stopped. It treats the thresholds of
+  an ordinal fit, such as `Intercept[1]` and `b_Intercept[1]`, in the same way.
 * `frequentist_bayesian_plot()` describes an interval in its caption only for a
   source that has one. With `exponentiate = TRUE`, its axis names the ratio and
   its reference line stands at 1.
