@@ -59,7 +59,9 @@ be correlated and are dropped with a message, so the warning
 \code{"the standard deviation is zero"} from \code{\link[stats:cor]{stats::cor()}} does not appear. If,
 after dropping them, any cells still come out \code{NA}, such as those of two
 variables that never co-occur under \code{"pairwise.complete.obs"}, those cells
-are drawn in grey and labelled \code{n/a}, not left blank.
+are drawn in grey and labelled \code{n/a}, not left blank. So are the Pearson
+correlations of a column with an infinite value. The rank methods,
+\code{"spearman"} and \code{"kendall"}, place such a value above or below every other.
 }
 \examples{
 correlation_heatmap(wellbeing_survey)

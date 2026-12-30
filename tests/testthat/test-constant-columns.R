@@ -27,6 +27,15 @@ test_that("an infinite value gives n/a correlations and a clear refusal", {
   expect_no_error(p <- correlation_heatmap(d))
   expect_true(anyNA(p$data$corr))
   expect_error(cluster_plot(d, k = 2), "infinite value.*: b\\.")
+  # A rank method places the infinite value last. The figures are pinned in the
+  # Python twin's tests too.
+  top <- data.frame(a = c(1:5, Inf), b = c(2, 1, 4, 3, 6, 100),
+                    c = c(1, 3, 2, 5, 4, NA))
+  r <- function(method) correlation_heatmap(top, method = method)$data$corr
+  expect_equal(r("spearman")[c(1, 2, 3)], c(1, 31 / 35, 0.8))
+  expect_equal(r("kendall")[c(1, 2, 3)], c(1, 11 / 15, 0.6))
+  # c has no value beside the infinite one, so their correlation is defined.
+  expect_equal(r("pearson")[c(1, 2, 3)], c(NaN, NaN, 0.8))
 })
 
 test_that("a constant column does not stretch the heights of a dendrogram", {
