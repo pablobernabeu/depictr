@@ -125,8 +125,13 @@ Terms are aligned by their display label, so the `b_` prefix of `brms`
 is matched automatically against the frequentist term names. Draws are
 read as in
 [`posterior_plot()`](https://pablobernabeu.github.io/depictr/reference/posterior_plot.md),
-so a draws object holding `b_` parameters keeps only those, and two
-terms that would share a label are an error. With draws, only the terms
+so a draws object holding `b_` parameters keeps only those. When a plain
+data frame or matrix of draws holds both `b_Intercept` and `Intercept`,
+as a full export of a `brms` fit does, the latter, which belongs to the
+centred predictors, is dropped with a warning. So is each centred
+threshold of an ordinal fit, such as `Intercept[1]` beside
+`b_Intercept[1]`. Any other two terms that would share a label, such as
+`b_rainfall` and `rainfall`, are an error. With draws, only the terms
 both sides share are drawn, and a message names any dropped, such as a
 `sigma` in the posterior. The forest plot of summaries draws every term
 of either input.

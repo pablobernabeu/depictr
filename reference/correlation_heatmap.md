@@ -84,7 +84,10 @@ correlated and are dropped with a message, so the warning
 [`stats::cor()`](https://rdrr.io/r/stats/cor.html) does not appear. If,
 after dropping them, any cells still come out `NA`, such as those of two
 variables that never co-occur under `"pairwise.complete.obs"`, those
-cells are drawn in grey and labelled `n/a`, not left blank.
+cells are drawn in grey and labelled `n/a`, not left blank. So is any
+Pearson correlation computed from a record with an infinite value. The
+rank methods, `"spearman"` and `"kendall"`, place such a value above or
+below every other.
 
 ## Examples
 

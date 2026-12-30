@@ -51,9 +51,10 @@ seasonal_plot(
 - season_labels:
 
   Optional character vector of length `frequency` giving the season
-  labels of the panels or the axis, such as `month.abb`. When `NULL`
-  (the default), labels are inferred: month abbreviations for frequency
-  12, quarter labels for frequency 4 and the season index otherwise.
+  labels of the panels or the axis, such as `month.abb`. Numbers and a
+  factor are read as text, and labels may repeat. When `NULL` (the
+  default), labels are inferred: month abbreviations for frequency 12,
+  quarter labels for frequency 4 and the season index otherwise.
 
 - means:
 

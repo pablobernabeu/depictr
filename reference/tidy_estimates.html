@@ -103,9 +103,22 @@ Defaults to <code>FALSE</code>.</p></dd>
     <p>Methods are provided for <code>lm</code>, <code>glm</code> and <code>merMod</code> (mixed models fitted with
 'lme4') objects, and for data frames. For any other model class, the function
 falls back to <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">broom::tidy()</a></code> when the 'broom' package is installed.</p>
+<p>The fallback leaves out, with a message, the rows that are no coefficients.
+These are the thresholds of an ordinal model fitted with <code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr()</a></code>,
+<code>ordinal::clm()</code> or <code>ordinal::clmm()</code>, with any nominal effects, which shift
+single thresholds, and every parameter of a <code>betareg::betareg()</code> fit outside
+the model of the mean, such as the precision <code>(phi)</code>. The scale coefficients
+of a <code>clm()</code> fit stay and are named as such, as in <code>scale: stress</code>. In a model
+with several outcomes, each term follows the name of its outcome, as in
+<code>virginica: Sepal.Width</code>. Where <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">broom::tidy()</a></code> returns several components for
+a model of another class, the terms of the first keep their names, and those
+of a later one follow its name, as in <code>zi: (Intercept)</code>.</p>
 <p>Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 error, with the multiplier the model's own tests use. An <code>lm</code> object gets
-the t interval of <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code>. A <code>glm</code> whose dispersion is estimated
+the t interval of <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code>. For a class built on <code>lm</code> whose
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code> method does not cover every coefficient, such as that of
+'segmented', which gives the breakpoints alone, the same t interval is
+computed from the standard errors. A <code>glm</code> whose dispersion is estimated
 (Gaussian, Gamma, inverse Gaussian and quasi families) gets t on the
 residual degrees of freedom, since <code><a href="https://rdrr.io/r/stats/summary.glm.html" class="external-link">stats::summary.glm()</a></code> then tests with
 t. One whose dispersion is fixed (binomial, Poisson and <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb()</a></code>)

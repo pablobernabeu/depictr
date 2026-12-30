@@ -172,10 +172,14 @@ interval, with a message.</p>
 <p>Terms are aligned by their display label, so the <code>b_</code> prefix of <code>brms</code> is
 matched automatically against the frequentist term names. Draws
 are read as in <code><a href="posterior_plot.html">posterior_plot()</a></code>, so a draws object holding <code>b_</code> parameters
-keeps only those, and two terms that would share a label are an error. With
-draws, only the terms both sides share are drawn, and a message names any
-dropped, such as a <code>sigma</code> in the posterior. The forest plot of summaries
-draws every term of either input.</p>
+keeps only those. When a plain data frame or matrix of draws holds both
+<code>b_Intercept</code> and <code>Intercept</code>, as a full export of a <code>brms</code> fit does, the
+latter, which belongs to the centred predictors, is dropped with a warning.
+So is each centred threshold of an ordinal fit, such as <code>Intercept[1]</code> beside
+<code>b_Intercept[1]</code>. Any other two terms that would share a label, such as
+<code>b_rainfall</code> and <code>rainfall</code>, are an error. With draws, only the terms both
+sides share are drawn, and a message names any dropped, such as a <code>sigma</code> in
+the posterior. The forest plot of summaries draws every term of either input.</p>
 <p><code>conf_level</code> is the level of every interval the function computes. For a
 frequentist model, that is its confidence interval. For posterior draws, it
 is the outer of the equal-tailed credible intervals drawn beneath each

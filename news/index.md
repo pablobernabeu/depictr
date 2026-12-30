@@ -93,9 +93,10 @@
   [`cluster_plot()`](https://pablobernabeu.github.io/depictr/reference/cluster_plot.md)
   does. In the dendrogram, such a column stretched every merge height.
 - [`correlation_heatmap()`](https://pablobernabeu.github.io/depictr/reference/correlation_heatmap.md)
-  gives a column with an infinite value `n/a` correlations, and the
-  clustering plots refuse one by name, where both stopped with an
-  unrelated error.
+  accepts a column with an infinite value, and the clustering plots
+  refuse one by name, where both stopped with an unrelated error. A
+  Pearson correlation computed from such a value reads `n/a`, and
+  Spearman’s and Kendall’s place it above or below the others.
 - [`explore_bivariate()`](https://pablobernabeu.github.io/depictr/reference/explore_bivariate.md)
   draws the columns named in the call when the data also hold a column
   called `x` or `y`, where it drew those under the other columns’ axis
@@ -155,7 +156,7 @@
   where it stopped.
 - [`seasonal_plot()`](https://pablobernabeu.github.io/depictr/reference/seasonal_plot.md)
   accepts repeated `season_labels`, such as the initials of the months,
-  where it stopped.
+  given as text, numbers or a factor, where it stopped.
 - [`effects_plot()`](https://pablobernabeu.github.io/depictr/reference/effects_plot.md),
   [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
   and
@@ -212,6 +213,31 @@
   limits, which were missing, and reads the coefficients of an `aov` fit
   and the parametric terms of an ‘mgcv’ fit. It refuses a model with
   several responses by its class.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md),
+  and so
+  [`coefficient_plot()`](https://pablobernabeu.github.io/depictr/reference/coefficient_plot.md)
+  and
+  [`compare_models()`](https://pablobernabeu.github.io/depictr/reference/compare_models.md),
+  leave out the thresholds of an ordinal model from
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html),
+  `ordinal::clm()` or `ordinal::clmm()` and the precision parameters of
+  a `betareg::betareg()` fit, as the Python package does, and name them
+  in a message. They gave them as coefficients.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  puts the component before the terms of the second and later components
+  of any other model that ‘broom’ returns in several, so that a term
+  found in two of them can be told apart.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  names the scale coefficients of an `ordinal::clm()` fit as such, as in
+  `scale: stress`. A predictor in both the location and the scale model
+  stopped
+  [`coefficient_plot()`](https://pablobernabeu.github.io/depictr/reference/coefficient_plot.md),
+  and its scale coefficient had the interval of the other.
+- [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md)
+  computes the t limits of an `lm` whose
+  [`confint()`](https://rdrr.io/r/stats/confint.html) does not cover
+  every coefficient, such as a fit from `segmented::segmented()`, where
+  every row had the same wrong limits.
 - Numbers stored as a factor are read by their labels in
   [`tidy_estimates()`](https://pablobernabeu.github.io/depictr/reference/tidy_estimates.md),
   [`power_curve_plot()`](https://pablobernabeu.github.io/depictr/reference/power_curve_plot.md),
@@ -227,6 +253,12 @@
   gives each grouping factor of a data frame a panel of its own when
   `group` stands beside `level`, and refuses a level that appears twice
   in a panel.
+- [`frequentist_bayesian_plot()`](https://pablobernabeu.github.io/depictr/reference/frequentist_bayesian_plot.md)
+  drops the centred `Intercept` from a plain data frame or matrix of
+  draws that also holds `b_Intercept`, as a full export of a brms fit
+  does, with a warning, where it stopped. It treats the thresholds of an
+  ordinal fit, such as `Intercept[1]` and `b_Intercept[1]`, in the same
+  way.
 - [`frequentist_bayesian_plot()`](https://pablobernabeu.github.io/depictr/reference/frequentist_bayesian_plot.md)
   describes an interval in its caption only for a source that has one.
   With `exponentiate = TRUE`, its axis names the ratio and its reference
@@ -273,9 +305,9 @@
   deviance residuals.
 - [`interaction_plot()`](https://pablobernabeu.github.io/depictr/reference/interaction_plot.md)
   shows a numeric moderator at its observed values where the estimation
-  sample holds three or fewer, as the Python package shows every one. A
-  balanced 0/1 variable got a third line at 0.5, which nobody can have.
-  Give `moderator_values` to choose others.
+  sample holds three or fewer, as the Python package does. A balanced
+  0/1 variable got a third line at 0.5, which nobody can have. Give
+  `moderator_values` to choose others.
 - [`pca_plot()`](https://pablobernabeu.github.io/depictr/reference/pca_plot.md)
   leaves a numeric `group` out of the columns it analyses by default, as
   the Python package does. The groups entered the components they were

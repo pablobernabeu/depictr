@@ -55,14 +55,32 @@ the function falls back to
 [`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html) when
 the 'broom' package is installed.
 
+The fallback leaves out, with a message, the rows that are no
+coefficients. These are the thresholds of an ordinal model fitted with
+[`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html),
+`ordinal::clm()` or `ordinal::clmm()`, with any nominal effects, which
+shift single thresholds, and every parameter of a `betareg::betareg()`
+fit outside the model of the mean, such as the precision `(phi)`. The
+scale coefficients of a `clm()` fit stay and are named as such, as in
+`scale: stress`. In a model with several outcomes, each term follows the
+name of its outcome, as in `virginica: Sepal.Width`. Where
+[`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html)
+returns several components for a model of another class, the terms of
+the first keep their names, and those of a later one follow its name, as
+in `zi: (Intercept)`.
+
 Confidence intervals are Wald intervals, estimate +/- multiplier \*
 standard error, with the multiplier the model's own tests use. An `lm`
 object gets the t interval of
-[`stats::confint()`](https://rdrr.io/r/stats/confint.html). A `glm`
-whose dispersion is estimated (Gaussian, Gamma, inverse Gaussian and
-quasi families) gets t on the residual degrees of freedom, since
-[`stats::summary.glm()`](https://rdrr.io/r/stats/summary.glm.html) then
-tests with t. One whose dispersion is fixed (binomial, Poisson and
+[`stats::confint()`](https://rdrr.io/r/stats/confint.html). For a class
+built on `lm` whose
+[`stats::confint()`](https://rdrr.io/r/stats/confint.html) method does
+not cover every coefficient, such as that of 'segmented', which gives
+the breakpoints alone, the same t interval is computed from the standard
+errors. A `glm` whose dispersion is estimated (Gaussian, Gamma, inverse
+Gaussian and quasi families) gets t on the residual degrees of freedom,
+since [`stats::summary.glm()`](https://rdrr.io/r/stats/summary.glm.html)
+then tests with t. One whose dispersion is fixed (binomial, Poisson and
 [`MASS::glm.nb()`](https://rdrr.io/pkg/MASS/man/glm.nb.html)) gets z.
 The choice is read from the column the summary reports, `t value` or
 `z value`. At 12 residual degrees of freedom, the t interval is about
