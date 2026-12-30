@@ -680,8 +680,8 @@ test_that("the summary path warns only about label keys the user supplied", {
 })
 
 test_that("two parameters that would share a label are an error naming both", {
-  # A plain table keeps every column, so brms's two intercepts would be drawn
-  # as one: posterior_plot() failed on a duplicated factor level and
+  # A plain table keeps every column, so two of them can take one label:
+  # posterior_plot() failed on a duplicated factor level and
   # frequentist_bayesian_plot() pooled their draws into one slab.
   set.seed(24)
   n <- 400
@@ -693,7 +693,11 @@ test_that("two parameters that would share a label are an error naming both", {
   expect_error(posterior_plot(draws), clash)
   d <- data.frame(x = rnorm(60))
   d$y <- 2 + 0.5 * d$x + rnorm(60)
-  expect_error(frequentist_bayesian_plot(lm(y ~ x, data = d), draws), clash)
+  expect_error(
+    frequentist_bayesian_plot(lm(y ~ x, data = d), cbind(draws, x = rnorm(n))),
+    "^Parameters b_x and x share the label 'x'"
+  ) |>
+    expect_warning("^Dropped Intercept")
   expect_error(
     posterior_plot(data.frame(b_x = rnorm(n), x = rnorm(n))),
     "^Parameters b_x and x share the label 'x'"
@@ -702,6 +706,29 @@ test_that("two parameters that would share a label are an error naming both", {
   p <- posterior_plot(draws, style = "interval",
                       labels = c(Intercept = "Intercept (centred)"))
   expect_setequal(drawn_labels(p), c("Intercept", "Intercept (centred)", "x"))
+})
+
+test_that("frequentist_bayesian_plot() drops the centred intercept of brms", {
+  # A plain data frame or matrix of a brms fit's draws holds Intercept, the
+  # intercept of the centred predictors, beside b_Intercept.
+  set.seed(24)
+  n <- 400
+  draws <- data.frame(b_Intercept = rnorm(n, 2, 0.1),
+                      b_x         = rnorm(n, 0.5, 0.05),
+                      Intercept   = rnorm(n, 2.3, 0.1))
+  d <- data.frame(x = rnorm(60))
+  d$y <- 2 + 0.5 * d$x + rnorm(60)
+  fit <- lm(y ~ x, data = d)
+  long <- data.frame(term = rep(names(draws), each = n), value = unlist(draws))
+  kept <- frequentist_bayesian_plot(fit, draws[c("b_Intercept", "b_x")])
+  for (b in list(draws, as.matrix(draws), long)) {
+    expect_warning(p <- frequentist_bayesian_plot(fit, b),
+                   "^Dropped Intercept, .*kept b_Intercept\\.$")
+    expect_equal(ggplot2::layer_data(p), ggplot2::layer_data(kept))
+  }
+  # Without the intercepts, there is nothing to choose between.
+  expect_no_warning(p <- frequentist_bayesian_plot(fit, draws, intercept = FALSE))
+  expect_identical(drawn_labels(p), "x")
 })
 
 test_that("frequentist_bayesian_plot() draws only the terms both inputs share", {

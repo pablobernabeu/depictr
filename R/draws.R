@@ -236,6 +236,23 @@ drop_log_densities <- function(long, col = "term") {
   long[!hit, , drop = FALSE]
 }
 
+#' Drop the centred intercept of brms from draws that also hold `b_Intercept`
+#'
+#' brms samples the intercept at the mean of the predictors, `Intercept`, and
+#' derives from it the intercept of the model as written, `b_Intercept`. A plain
+#' table or matrix of a fit's draws holds both. The second is the counterpart of
+#' the frequentist intercept, and both would take the label 'Intercept'. A brms
+#' fit and a draws object have lost the first in `extract_draws()`. The Python
+#' twin gives the same warning.
+#' @param long A long draws table from `extract_draws()`.
+#' @noRd
+drop_centred_intercept <- function(long) {
+  if (!all(c("b_Intercept", "Intercept") %in% long$term)) return(long)
+  warning("Dropped Intercept, which brms records for the centred predictors, ",
+          "and kept b_Intercept.", call. = FALSE)
+  long[long$term != "Intercept", , drop = FALSE]
+}
+
 #' @noRd
 extract_draws_matrix <- function(x) {
   if (is.null(colnames(x))) {

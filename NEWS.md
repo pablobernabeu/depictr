@@ -146,6 +146,9 @@
 * `random_effects_plot()` gives each grouping factor of a data frame a panel of
   its own when `group` stands beside `level`, and refuses a level that appears
   twice in a panel.
+* `frequentist_bayesian_plot()` drops the centred `Intercept` from a plain data
+  frame or matrix of draws that also holds `b_Intercept`, as a full export of a
+  brms fit does, with a warning, where it stopped.
 * `frequentist_bayesian_plot()` describes an interval in its caption only for a
   source that has one. With `exponentiate = TRUE`, its axis names the ratio and
   its reference line stands at 1.
