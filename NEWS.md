@@ -56,9 +56,10 @@
 * `dendrogram_plot()` and `silhouette_plot()` drop a constant column with a
   message, as `cluster_plot()` does. In the dendrogram, such a column stretched
   every merge height.
-* `correlation_heatmap()` gives a column with an infinite value `n/a` Pearson
-  correlations, and the clustering plots refuse one by name, where both stopped
-  with an unrelated error. The rank methods are unchanged.
+* `correlation_heatmap()` accepts a column with an infinite value, and the
+  clustering plots refuse one by name, where both stopped with an unrelated
+  error. A Pearson correlation computed from such a value reads `n/a`, and
+  Spearman's and Kendall's place it above or below the others.
 * `explore_bivariate()` draws the columns named in the call when the data also
   hold a column called `x` or `y`, where it drew those under the other columns'
   axis titles.

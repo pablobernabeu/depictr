@@ -31,8 +31,8 @@
 #' `"the standard deviation is zero"` from [stats::cor()] does not appear. If,
 #' after dropping them, any cells still come out `NA`, such as those of two
 #' variables that never co-occur under `"pairwise.complete.obs"`, those cells
-#' are drawn in grey and labelled `n/a`, not left blank. So are the Pearson
-#' correlations of a column with an infinite value. The rank methods,
+#' are drawn in grey and labelled `n/a`, not left blank. So is any Pearson
+#' correlation computed from a record with an infinite value. The rank methods,
 #' `"spearman"` and `"kendall"`, place such a value above or below every other.
 #'
 #' @return A [ggplot2::ggplot] object.
