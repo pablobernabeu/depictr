@@ -154,7 +154,7 @@ Each vignette works through one part of the workflow on the bundled data.
 * `vignette("multivariate-and-survival")`: PCA, clustering with diagnostics, survival curves
 * `vignette("time-series")`: trends, autocorrelation, decomposition, seasonality and forecasts
 
-## How depictr relates to other packages
+## Relation to other packages
 
 depictr aims for breadth and consistency across the workflow and complements
 the specialised packages. For a deeper treatment of any one area, several of

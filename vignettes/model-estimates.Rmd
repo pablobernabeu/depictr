@@ -1,5 +1,8 @@
 ---
 title: "Visualising model estimates"
+description: >
+  Coefficients, model comparison, predicted values, interactions and random
+  effects, with frequentist and Bayesian estimates in one figure.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Visualising model estimates}

@@ -1,5 +1,8 @@
 ---
 title: "Multivariate analysis and survival"
+description: >
+  Principal component analysis, clustering with checks of the number of
+  clusters, and survival curves.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Multivariate analysis and survival}

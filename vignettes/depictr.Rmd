@@ -1,5 +1,8 @@
 ---
 title: "Getting started with depictr"
+description: >
+  A tour of the plots for data, models, predictions, diagnostics and
+  uncertainty, with the five datasets that the package includes.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Getting started with depictr}
@@ -307,7 +310,7 @@ coefficient_plot(fit, title = "Set once, applied everywhere")
 do.call(depictr_options, old)   # restore the previous settings
 ```
 
-## Where to next
+## Further articles
 
 The remaining articles go into each area in turn.
 `vignette("exploring-data")` covers distributions, categories, bivariate plots,

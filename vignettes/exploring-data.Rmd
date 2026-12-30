@@ -1,5 +1,8 @@
 ---
 title: "Exploring data"
+description: >
+  Plots of one, two or many variables, estimation plots, checks of outliers
+  and missing values, a descriptive table, and changes to legends and layout.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Exploring data}

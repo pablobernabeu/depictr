@@ -1,5 +1,8 @@
 ---
 title: "Time series"
+description: >
+  Plots of one or several series with moving averages, decomposition,
+  autocorrelation, seasonal patterns and forecasts.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Time series}

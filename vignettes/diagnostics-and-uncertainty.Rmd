@@ -1,5 +1,8 @@
 ---
 title: "Diagnostics, classification and uncertainty"
+description: >
+  Regression diagnostics, classification on an imbalanced outcome,
+  calibration, uncertainty and power curves.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Diagnostics, classification and uncertainty}

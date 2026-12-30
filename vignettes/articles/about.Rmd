@@ -1,5 +1,8 @@
 ---
 title: "About"
+description: >
+  How to cite the R package depictr, with its developer, licence, versioning
+  and support.
 ---
 
 ## Citing depictr
