@@ -135,6 +135,9 @@
 * `tidy_estimates()` puts the component before the terms of the second and later
   components of any other model that 'broom' returns in several, so that a term
   found in two of them can be told apart.
+* `tidy_estimates()` computes the t limits of an `lm` whose `confint()` does not
+  cover every coefficient, such as a fit from `segmented::segmented()`, where
+  every row had the same wrong limits.
 * Numbers stored as a factor are read by their labels in `tidy_estimates()`,
   `power_curve_plot()`, `random_effects_plot()`, `posterior_plot()` and
   `optimizer_fixef_plot()`. They were replaced by their level codes.

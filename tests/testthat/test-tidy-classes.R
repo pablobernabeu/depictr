@@ -116,6 +116,21 @@ test_that("only the later components of a model are named before their terms", {
   expect_setequal(coefficient_plot(zero_inflated)$data$label, c("x", "zi: x"))
 })
 
+test_that("an lm whose confint() leaves coefficients out gets their t limits", {
+  fit <- lm(mpg ~ wt + hp, data = mtcars)
+  expected <- tidy_estimates(fit, conf_level = 0.9)
+  # confint() of a segmented fit gives a row per breakpoint and no other.
+  for (own in list(
+    matrix(c(3, 2, 4), 1, dimnames = list("psi1.wt", c("Est.", "low", "up"))),
+    matrix(1:2, 1, dimnames = list("wt", c("5 %", "95 %"))),
+    list(wt = 1:2)
+  )) {
+    local_mocked_bindings(confint = function(object, ...) own,
+                          .package = "stats")
+    expect_equal(tidy_estimates(fit, conf_level = 0.9), expected)
+  }
+})
+
 test_that("numbers stored as a factor are read by their labels", {
   est <- data.frame(term = c("a", "b"), estimate = factor(c("10", "2.5")),
                     std.error = factor(c("0.3", "0.1")))

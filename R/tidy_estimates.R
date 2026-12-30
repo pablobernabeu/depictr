@@ -15,15 +15,19 @@
 #' These are the thresholds of an ordinal model fitted with `MASS::polr()`,
 #' `ordinal::clm()` or `ordinal::clmm()`, with any nominal effects, which shift
 #' single thresholds, and every parameter of a `betareg::betareg()` fit outside
-#' the model of the mean, such as the precision `(phi)`. The scale coefficients of a `clm()` fit stay. In a model with
-#' several outcomes, each term follows the name of its outcome, as in
-#' `virginica: Sepal.Width`. Where [broom::tidy()] returns several components
-#' for a model of another class, the terms of the first keep their names, and
-#' those of a later one follow its name, as in `zi: (Intercept)`.
+#' the model of the mean, such as the precision `(phi)`. The scale coefficients
+#' of a `clm()` fit stay. In a model with several outcomes, each term follows
+#' the name of its outcome, as in `virginica: Sepal.Width`. Where
+#' [broom::tidy()] returns several components for a model of another class, the
+#' terms of the first keep their names, and those of a later one follow its
+#' name, as in `zi: (Intercept)`.
 #'
 #' Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 #' error, with the multiplier the model's own tests use. An `lm` object gets
-#' the t interval of [stats::confint()]. A `glm` whose dispersion is estimated
+#' the t interval of [stats::confint()]. For a class built on `lm` whose
+#' [stats::confint()] method does not cover every coefficient, such as that of
+#' 'segmented', which gives the breakpoints alone, the same t interval is
+#' computed from the standard errors. A `glm` whose dispersion is estimated
 #' (Gaussian, Gamma, inverse Gaussian and quasi families) gets t on the
 #' residual degrees of freedom, since [stats::summary.glm()] then tests with
 #' t. One whose dispersion is fixed (binomial, Poisson and `MASS::glm.nb()`)
@@ -131,7 +135,7 @@ tidy_estimates.lm <- function(x, conf_level = 0.95, exponentiate = FALSE, ...) {
   # which confint() gives NA limits.
   df <- stats::df.residual(x)
   ci <- if (length(df) == 1 && is.finite(df)) {
-    stats::confint(x, level = conf_level)[rownames(co), , drop = FALSE]
+    lm_ci(x, co, df, conf_level)
   } else {
     wald_ci(co[, 1], co[, 2], conf_level)
   }
@@ -194,11 +198,11 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
 #'
 #' The thresholds of an ordinal model and the precision of a beta regression do
 #' not say how the outcome as a whole moves with a predictor, and the Python
-#' twin leaves out the same rows. broom marks the thresholds
-#' differently from class to class. In a polr() fit, their `coef.type` is
-#' 'scale'. In a clm() or clmm() fit, it is 'intercept', which also covers the
-#' nominal effects, and 'scale' marks the coefficients of the scale model, which
-#' stay. The first `component` of a betareg() fit is the model of the mean.
+#' twin leaves out the same rows. broom marks the thresholds differently from
+#' class to class. In a polr() fit, their `coef.type` is 'scale'. In a clm() or
+#' clmm() fit, it is 'intercept', which also covers the nominal effects, and
+#' 'scale' marks the coefficients of the scale model, which stay. The first
+#' `component` of a betareg() fit is the model of the mean.
 #' @param td The data frame broom::tidy() returned for `x`.
 #' @param x The fitted model.
 #' @noRd
@@ -241,6 +245,24 @@ name_model_parts <- function(td) {
     td$term[later] <- paste0(component[later], ": ", td$term[later])
   }
   td
+}
+
+#' The t intervals of an lm, one row per row of its coefficient table
+#'
+#' A class built on lm can have a confint() method for something else, such as
+#' the breakpoints of a 'segmented' fit. The limits then come from the
+#' coefficient table, by the formula of confint() for a plain lm.
+#' @param x The fitted model.
+#' @param co Its coefficient table.
+#' @param df Its residual degrees of freedom.
+#' @noRd
+lm_ci <- function(x, co, df, conf_level) {
+  ci <- stats::confint(x, level = conf_level)
+  if (is.matrix(ci) && ncol(ci) == 2 && all(rownames(co) %in% rownames(ci))) {
+    return(ci[rownames(co), , drop = FALSE])
+  }
+  half <- stats::qt(1 - (1 - conf_level) / 2, df) * co[, 2]
+  cbind(co[, 1] - half, co[, 1] + half)
 }
 
 #' The coefficient table of an lm or glm, one row per estimated coefficient

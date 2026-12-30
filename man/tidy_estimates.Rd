@@ -41,15 +41,19 @@ The fallback leaves out, with a message, the rows that are no coefficients.
 These are the thresholds of an ordinal model fitted with \code{MASS::polr()},
 \code{ordinal::clm()} or \code{ordinal::clmm()}, with any nominal effects, which shift
 single thresholds, and every parameter of a \code{betareg::betareg()} fit outside
-the model of the mean, such as the precision \code{(phi)}. The scale coefficients of a \code{clm()} fit stay. In a model with
-several outcomes, each term follows the name of its outcome, as in
-\code{virginica: Sepal.Width}. Where \code{\link[broom:tidy]{broom::tidy()}} returns several components
-for a model of another class, the terms of the first keep their names, and
-those of a later one follow its name, as in \code{zi: (Intercept)}.
+the model of the mean, such as the precision \code{(phi)}. The scale coefficients
+of a \code{clm()} fit stay. In a model with several outcomes, each term follows
+the name of its outcome, as in \code{virginica: Sepal.Width}. Where
+\code{\link[broom:tidy]{broom::tidy()}} returns several components for a model of another class, the
+terms of the first keep their names, and those of a later one follow its
+name, as in \code{zi: (Intercept)}.
 
 Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 error, with the multiplier the model's own tests use. An \code{lm} object gets
-the t interval of \code{\link[stats:confint]{stats::confint()}}. A \code{glm} whose dispersion is estimated
+the t interval of \code{\link[stats:confint]{stats::confint()}}. For a class built on \code{lm} whose
+\code{\link[stats:confint]{stats::confint()}} method does not cover every coefficient, such as that of
+'segmented', which gives the breakpoints alone, the same t interval is
+computed from the standard errors. A \code{glm} whose dispersion is estimated
 (Gaussian, Gamma, inverse Gaussian and quasi families) gets t on the
 residual degrees of freedom, since \code{\link[stats:summary.glm]{stats::summary.glm()}} then tests with
 t. One whose dispersion is fixed (binomial, Poisson and \code{MASS::glm.nb()})
