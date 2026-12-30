@@ -131,7 +131,7 @@
 * `tidy_estimates()`, and so `coefficient_plot()` and `compare_models()`, leave
   out the thresholds of an ordinal model from `MASS::polr()`, `ordinal::clm()`
   or `ordinal::clmm()` and the precision parameters of a `betareg::betareg()`
-  fit, with a message, as the Python package does. They gave them as
+  fit, as the Python package does, and name them in a message. They gave them as
   coefficients.
 * `tidy_estimates()` puts the component before the terms of the second and later
   components of any other model that 'broom' returns in several, so that a term
