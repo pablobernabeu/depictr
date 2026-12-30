@@ -118,7 +118,8 @@ compare_models <- function(...,
 
   tidied <- Map(function(s, nm) {
     e <- tidy_estimates(s, conf_level = conf_level, exponentiate = exponentiate)
-    e$source <- nm
+    # A model of thresholds alone has no row left to name.
+    e$source <- rep(nm, nrow(e))
     e
   }, sources, src_names)
   est <- do.call(rbind, tidied)

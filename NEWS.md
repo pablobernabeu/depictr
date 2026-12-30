@@ -127,6 +127,14 @@
   which were missing, and reads the coefficients of an `aov` fit and the
   parametric terms of an 'mgcv' fit. It refuses a model with several responses
   by its class.
+* `tidy_estimates()`, and so `coefficient_plot()` and `compare_models()`, leave
+  out the thresholds of an ordinal model from `MASS::polr()`, `ordinal::clm()`
+  or `ordinal::clmm()` and the precision parameters of a `betareg::betareg()`
+  fit, with a message, as the Python package does. They gave them as
+  coefficients.
+* `tidy_estimates()` puts the component before the terms of the second and later
+  components of any other model that 'broom' returns in several, so that a term
+  found in two of them can be told apart.
 * Numbers stored as a factor are read by their labels in `tidy_estimates()`,
   `power_curve_plot()`, `random_effects_plot()`, `posterior_plot()` and
   `optimizer_fixef_plot()`. They were replaced by their level codes.

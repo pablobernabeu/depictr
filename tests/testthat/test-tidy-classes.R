@@ -48,6 +48,74 @@ test_that("each outcome of a multinomial model keeps its own terms", {
                               "virginica: Sepal.Width"))
 })
 
+# The table broom::tidy() returns for a class whose package the tests do not
+# load, with the columns and the rows broom gives it.
+tidy_as <- function(class, ..., .env = parent.frame()) {
+  td <- data.frame(..., std.error = 0.1, stringsAsFactors = FALSE)
+  local_mocked_bindings(tidy = function(x, ...) td, .package = "broom",
+                        .env = .env)
+  structure(list(), class = class)
+}
+
+test_that("the thresholds of an ordinal model are no coefficients", {
+  skip_if_not_installed("broom")
+  skip_if_not_installed("MASS")
+  fit <- MASS::polr(education ~ stress + age, data = wellbeing_survey,
+                    Hess = TRUE)
+  expect_message(td <- tidy_estimates(fit),
+                 paste("2 threshold(s) of an ordinal model were dropped:",
+                       paste(names(fit$zeta), collapse = ", ")), fixed = TRUE)
+  expect_identical(td$term, c("stress", "age"))
+  expect_equal(td$estimate, unname(coef(fit)))
+  expect_setequal(
+    suppressMessages(coefficient_plot(fit, intercept = TRUE))$data$label,
+    c("stress", "age"))
+  # A model of thresholds alone adds no row to those of another.
+  null <- MASS::polr(education ~ 1, data = wellbeing_survey, Hess = TRUE)
+  p <- suppressMessages(compare_models(null = null, full = fit))
+  expect_setequal(as.character(p$data$label), c("stress", "age"))
+  # clm() marks its thresholds, nominal effects among them, as intercepts and
+  # the coefficients of its scale model as 'scale'.
+  for (class in c("clm", "clmm")) {
+    ordinal <- tidy_as(class, term = c("lo|mid.(Intercept)", "lo|mid.g", "x", "z"),
+                       estimate = c(-1, 0.2, 0.5, 0.3),
+                       coef.type = c("intercept", "intercept", "location", "scale"))
+    expect_message(td <- tidy_estimates(ordinal), "2 threshold\\(s\\).*lo\\|mid\\.g")
+    expect_identical(td$term, c("x", "z"))
+  }
+})
+
+test_that("only the mean model of a beta regression gives coefficients", {
+  skip_if_not_installed("broom")
+  beta <- tidy_as("betareg",
+                  term = c("(Intercept)", "rainfall", "(Intercept)", "rainfall"),
+                  estimate = c(1, 0.4, 2, 0.1),
+                  component = rep(c("mean", "precision"), each = 2))
+  expect_message(td <- tidy_estimates(beta),
+                 "2 parameter(s) of a beta regression outside the model of the mean",
+                 fixed = TRUE)
+  expect_identical(td$term, c("(Intercept)", "rainfall"))
+  expect_equal(td$estimate, c(1, 0.4))
+  # The terms keep the names they have in other models.
+  fit <- lm(yield ~ rainfall, data = crop_yield)
+  p <- suppressMessages(compare_models(beta = beta, lm = fit))
+  expect_identical(unique(as.character(p$data$label)), "rainfall")
+  expect_no_warning(p <- suppressMessages(
+    coefficient_plot(beta, labels = c(rainfall = "Rain"))))
+  expect_identical(as.character(p$data$label), "Rain")
+})
+
+test_that("only the later components of a model are named before their terms", {
+  skip_if_not_installed("broom")
+  zero_inflated <- tidy_as("two_part",
+                           term = c("(Intercept)", "x", "(Intercept)", "x"),
+                           estimate = 1:4,
+                           component = rep(c("cond", "zi"), each = 2))
+  expect_no_message(td <- tidy_estimates(zero_inflated))
+  expect_identical(td$term, c("(Intercept)", "x", "zi: (Intercept)", "zi: x"))
+  expect_setequal(coefficient_plot(zero_inflated)$data$label, c("x", "zi: x"))
+})
+
 test_that("numbers stored as a factor are read by their labels", {
   est <- data.frame(term = c("a", "b"), estimate = factor(c("10", "2.5")),
                     std.error = factor(c("0.3", "0.1")))

@@ -11,6 +11,16 @@
 #' 'lme4') objects, and for data frames. For any other model class, the function
 #' falls back to [broom::tidy()] when the 'broom' package is installed.
 #'
+#' The fallback leaves out, with a message, the rows that are no coefficients.
+#' These are the thresholds of an ordinal model fitted with `MASS::polr()`,
+#' `ordinal::clm()` or `ordinal::clmm()`, with any nominal effects, which shift
+#' single thresholds, and every parameter of a `betareg::betareg()` fit outside
+#' the model of the mean, such as the precision `(phi)`. The scale coefficients of a `clm()` fit stay. In a model with
+#' several outcomes, each term follows the name of its outcome, as in
+#' `virginica: Sepal.Width`. Where [broom::tidy()] returns several components
+#' for a model of another class, the terms of the first keep their names, and
+#' those of a later one follow its name, as in `zi: (Intercept)`.
+#'
 #' Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 #' error, with the multiplier the model's own tests use. An `lm` object gets
 #' the t interval of [stats::confint()]. A `glm` whose dispersion is estimated
@@ -168,13 +178,7 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
     # exponentiates, so every class follows the same rule.
     td <- as.data.frame(broom::tidy(x, conf.int = TRUE,
                                     conf.level = conf_level, ...))
-    # A model with several outcomes or components repeats its terms, and broom
-    # tells them apart in a column of their own.
-    part <- intersect(c("y.level", "response", "component"), names(td))
-    part <- Filter(function(p) length(unique(td[[p]])) > 1, part)
-    if (length(part) && "term" %in% names(td)) {
-      td$term <- paste0(td[[part[1]]], ": ", td$term)
-    }
+    td <- name_model_parts(drop_auxiliary_rows(td, x))
     return(tidy_estimates.data.frame(td, conf_level = conf_level,
                                      exponentiate = exponentiate))
   }
@@ -185,6 +189,59 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
 }
 
 # ---- internal helpers ------------------------------------------------------
+
+#' Drop the rows of a broom table that are no coefficients
+#'
+#' The thresholds of an ordinal model and the precision of a beta regression do
+#' not say how the outcome as a whole moves with a predictor, and the Python
+#' twin leaves out the same rows. broom marks the thresholds
+#' differently from class to class. In a polr() fit, their `coef.type` is
+#' 'scale'. In a clm() or clmm() fit, it is 'intercept', which also covers the
+#' nominal effects, and 'scale' marks the coefficients of the scale model, which
+#' stay. The first `component` of a betareg() fit is the model of the mean.
+#' @param td The data frame broom::tidy() returned for `x`.
+#' @param x The fitted model.
+#' @noRd
+drop_auxiliary_rows <- function(td, x) {
+  auxiliary <- rep(FALSE, nrow(td))
+  type <- td[["coef.type"]]
+  component <- td[["component"]]
+  if (inherits(x, c("polr", "clm", "clmm")) && !is.null(type)) {
+    auxiliary <- type %in% if (inherits(x, "polr")) "scale" else "intercept"
+    what <- "threshold(s) of an ordinal model"
+  } else if (inherits(x, "betareg") && !is.null(component)) {
+    auxiliary <- !component %in% component[1]
+    what <- "parameter(s) of a beta regression outside the model of the mean"
+  }
+  if (any(auxiliary)) {
+    message(sum(auxiliary), " ", what, " were dropped: ",
+            paste(td[["term"]][auxiliary], collapse = ", "), ".")
+  }
+  td[!auxiliary, , drop = FALSE]
+}
+
+#' Tell apart the terms that a model repeats across outcomes or components
+#'
+#' broom names the outcome or the component in a column of its own. No outcome
+#' comes before the others, so each term takes the name of its outcome. The
+#' first component is the main model, whose terms keep their names, so that they
+#' share a row with those of other models in compare_models() and answer to the
+#' same `labels`.
+#' @param td A data frame from broom::tidy().
+#' @noRd
+name_model_parts <- function(td) {
+  if (!"term" %in% names(td)) return(td)
+  component <- td[["component"]]
+  outcome <- intersect(c("y.level", "response"), names(td))
+  outcome <- Filter(function(p) length(unique(td[[p]])) > 1, outcome)
+  if (length(outcome)) {
+    td$term <- paste0(td[[outcome[1]]], ": ", td$term)
+  } else if (!is.null(component)) {
+    later <- !component %in% component[1]
+    td$term[later] <- paste0(component[later], ": ", td$term[later])
+  }
+  td
+}
 
 #' The coefficient table of an lm or glm, one row per estimated coefficient
 #'
