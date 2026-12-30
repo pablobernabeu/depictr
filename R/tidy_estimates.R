@@ -264,13 +264,16 @@ name_model_parts <- function(td, x) {
 #'
 #' A class built on lm can have a confint() method for something else, such as
 #' the breakpoints of a 'segmented' fit. The limits then come from the
-#' coefficient table, by the formula of confint() for a plain lm.
+#' coefficient table, by the formula of confint() for a plain lm. The warnings
+#' of such a method are about limits that are not shown, so they are silenced,
+#' and a method that fails counts as one that covers no coefficient.
 #' @param x The fitted model.
 #' @param co Its coefficient table.
 #' @param df Its residual degrees of freedom.
 #' @noRd
 lm_ci <- function(x, co, df, conf_level) {
-  ci <- stats::confint(x, level = conf_level)
+  ci <- tryCatch(suppressWarnings(stats::confint(x, level = conf_level)),
+                 error = function(e) NULL)
   if (is.matrix(ci) && ncol(ci) == 2 && all(rownames(co) %in% rownames(ci))) {
     return(ci[rownames(co), , drop = FALSE])
   }

@@ -148,6 +148,17 @@ test_that("an lm whose confint() leaves coefficients out gets their t limits", {
                           .package = "stats")
     expect_equal(tidy_estimates(fit, conf_level = 0.9), expected)
   }
+  # confint() of a fit with two segmented terms warns that it gives the first
+  # alone, which is not true of the table returned here.
+  local_mocked_bindings(confint = function(object, ...) {
+    warning("The first is taken")
+    matrix(c(3, 2, 4), 1)
+  }, .package = "stats")
+  expect_no_warning(td <- tidy_estimates(fit, conf_level = 0.9))
+  expect_equal(td, expected)
+  local_mocked_bindings(confint = function(object, ...) stop("no intervals"),
+                        .package = "stats")
+  expect_equal(tidy_estimates(fit, conf_level = 0.9), expected)
 })
 
 test_that("numbers stored as a factor are read by their labels", {
