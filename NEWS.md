@@ -92,7 +92,7 @@
 * `timeseries_plot()` accepts a date-time forecast over a `Date` history, and
   the reverse, where it stopped.
 * `seasonal_plot()` accepts repeated `season_labels`, such as the initials of
-  the months, where it stopped.
+  the months, given as text, numbers or a factor, where it stopped.
 * `effects_plot()`, `interaction_plot()` and `model_report()` accept a logical
   predictor, whether varied, held or used as the moderator. They stopped at
   `predict()`, or left every line of the figure under `NA`.

@@ -81,6 +81,18 @@ test_that("season labels may repeat", {
   expect_equal(unlist(labels), initials, ignore_attr = TRUE)
 })
 
+test_that("season labels given as numbers or as a factor may repeat too", {
+  strips <- function(labels) {
+    p <- seasonal_plot(ts(1:20, frequency = length(labels)),
+                       season_labels = labels)
+    shown <- p$facet$params$labeller(
+      data.frame(season = as.character(seq_along(labels))))
+    unlist(shown, use.names = FALSE)
+  }
+  expect_identical(strips(c(1, 1, 2, 2, 3)), c("1", "1", "2", "2", "3"))
+  expect_identical(strips(factor(c("a", "b", "a", "b"))), c("a", "b", "a", "b"))
+})
+
 test_that("a missing group held as a level is dropped with the usual message", {
   d <- data.frame(t = rep(1:3, 2), v = c(1:3, 101:103),
                   g = addNA(rep(c("a", NA), each = 3)))

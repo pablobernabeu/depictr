@@ -34,10 +34,10 @@
 #' @param style `"subseries"` for the faceted cycle plot (one panel per season)
 #'   or `"season"` for one line per cycle across the seasons.
 #' @param season_labels Optional character vector of length `frequency` giving
-#'   the season labels of the panels or the axis, such as `month.abb`. When
-#'   `NULL` (the default), labels are inferred: month abbreviations for
-#'   frequency 12, quarter labels for frequency 4 and the season index
-#'   otherwise.
+#'   the season labels of the panels or the axis, such as `month.abb`. Numbers
+#'   and a factor are read as text, and labels may repeat. When `NULL` (the
+#'   default), labels are inferred: month abbreviations for frequency 12,
+#'   quarter labels for frequency 4 and the season index otherwise.
 #' @param means Whether to draw the per-season mean reference line
 #'   (`style = "subseries"` only).
 #' @param point Whether to add points as well as the connecting line.
@@ -160,7 +160,9 @@ ts_seasonal_frame <- function(x, frequency = NULL, season_labels = NULL) {
   # 1-based cycle number: increments each time we wrap past the season period
   cycle_num <- cumsum(c(1L, as.integer(diff(season_idx) < 0)))
 
-  labs <- season_labels %||% default_season_labels(freq)
+  # as_labeller() looks labels up in a character vector alone, so numbers and a
+  # factor are read by their text.
+  labs <- as.character(season_labels %||% default_season_labels(freq))
   if (length(labs) != freq) {
     stop("`season_labels` must have length equal to the frequency (", freq,
          ").", call. = FALSE)

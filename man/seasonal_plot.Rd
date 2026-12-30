@@ -32,10 +32,10 @@ are then counted from the first observation.}
 or \code{"season"} for one line per cycle across the seasons.}
 
 \item{season_labels}{Optional character vector of length \code{frequency} giving
-the season labels of the panels or the axis, such as \code{month.abb}. When
-\code{NULL} (the default), labels are inferred: month abbreviations for
-frequency 12, quarter labels for frequency 4 and the season index
-otherwise.}
+the season labels of the panels or the axis, such as \code{month.abb}. Numbers
+and a factor are read as text, and labels may repeat. When \code{NULL} (the
+default), labels are inferred: month abbreviations for frequency 12,
+quarter labels for frequency 4 and the season index otherwise.}
 
 \item{means}{Whether to draw the per-season mean reference line
 (\code{style = "subseries"} only).}
