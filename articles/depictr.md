@@ -443,7 +443,7 @@ coefficient_plot(fit, title = "Set once, applied everywhere")
 do.call(depictr_options, old)   # restore the previous settings
 ```
 
-## Where to next
+## Further articles
 
 The remaining articles go into each area in turn.
 [`vignette("exploring-data")`](https://pablobernabeu.github.io/depictr/articles/exploring-data.md)

@@ -178,7 +178,7 @@ data.
 - [`vignette("time-series")`](https://pablobernabeu.github.io/depictr/articles/time-series.md):
   trends, autocorrelation, decomposition, seasonality and forecasts
 
-## How depictr relates to other packages
+## Relation to other packages
 
 depictr aims for breadth and consistency across the workflow and
 complements the specialised packages. For a deeper treatment of any one
