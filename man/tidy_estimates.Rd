@@ -42,11 +42,11 @@ These are the thresholds of an ordinal model fitted with \code{MASS::polr()},
 \code{ordinal::clm()} or \code{ordinal::clmm()}, with any nominal effects, which shift
 single thresholds, and every parameter of a \code{betareg::betareg()} fit outside
 the model of the mean, such as the precision \code{(phi)}. The scale coefficients
-of a \code{clm()} fit stay. In a model with several outcomes, each term follows
-the name of its outcome, as in \code{virginica: Sepal.Width}. Where
-\code{\link[broom:tidy]{broom::tidy()}} returns several components for a model of another class, the
-terms of the first keep their names, and those of a later one follow its
-name, as in \code{zi: (Intercept)}.
+of a \code{clm()} fit stay and are named as such, as in \code{scale: stress}. In a model
+with several outcomes, each term follows the name of its outcome, as in
+\code{virginica: Sepal.Width}. Where \code{\link[broom:tidy]{broom::tidy()}} returns several components for
+a model of another class, the terms of the first keep their names, and those
+of a later one follow its name, as in \code{zi: (Intercept)}.
 
 Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 error, with the multiplier the model's own tests use. An \code{lm} object gets

@@ -135,6 +135,10 @@
 * `tidy_estimates()` puts the component before the terms of the second and later
   components of any other model that 'broom' returns in several, so that a term
   found in two of them can be told apart.
+* `tidy_estimates()` names the scale coefficients of an `ordinal::clm()` fit as
+  such, as in `scale: stress`. A predictor in both the location and the scale
+  model stopped `coefficient_plot()`, and its scale coefficient had the interval
+  of the other.
 * `tidy_estimates()` computes the t limits of an `lm` whose `confint()` does not
   cover every coefficient, such as a fit from `segmented::segmented()`, where
   every row had the same wrong limits.

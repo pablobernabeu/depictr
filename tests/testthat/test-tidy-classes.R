@@ -74,15 +74,32 @@ test_that("the thresholds of an ordinal model are no coefficients", {
   null <- MASS::polr(education ~ 1, data = wellbeing_survey, Hess = TRUE)
   p <- suppressMessages(compare_models(null = null, full = fit))
   expect_setequal(as.character(p$data$label), c("stress", "age"))
-  # clm() marks its thresholds, nominal effects among them, as intercepts and
-  # the coefficients of its scale model as 'scale'.
+  # broom marks the thresholds of clm(), nominal effects among them, as
+  # intercepts and the coefficients of its scale model as 'scale'.
   for (class in c("clm", "clmm")) {
     ordinal <- tidy_as(class, term = c("lo|mid.(Intercept)", "lo|mid.g", "x", "z"),
                        estimate = c(-1, 0.2, 0.5, 0.3),
                        coef.type = c("intercept", "intercept", "location", "scale"))
     expect_message(td <- tidy_estimates(ordinal), "2 threshold\\(s\\).*lo\\|mid\\.g")
-    expect_identical(td$term, c("x", "z"))
+    expect_equal(td$estimate, c(0.5, 0.3))
   }
+})
+
+test_that("a scale coefficient of clm() is told apart from the location one", {
+  skip_if_not_installed("broom")
+  # broom gives both rows of x the limits of the first.
+  ordinal <- tidy_as("clm", term = c("lo|mid", "x", "x", "z"),
+                     estimate = c(-1, 0.5, 0.3, 0.2),
+                     conf.low = c(NA, 0.35, 0.35, NA),
+                     conf.high = c(NA, 0.75, 0.75, NA),
+                     coef.type = c("intercept", "location", "scale", "scale"))
+  td <- suppressMessages(tidy_estimates(ordinal))
+  expect_identical(td$term, c("x", "scale: x", "scale: z"))
+  half <- qnorm(0.975) * 0.1
+  expect_equal(td$conf.low, c(0.35, 0.3 - half, 0.2 - half))
+  expect_equal(td$conf.high, c(0.75, 0.3 + half, 0.2 + half))
+  expect_setequal(suppressMessages(coefficient_plot(ordinal))$data$label,
+                  c("x", "scale: x", "scale: z"))
 })
 
 test_that("only the mean model of a beta regression gives coefficients", {
@@ -91,9 +108,11 @@ test_that("only the mean model of a beta regression gives coefficients", {
                   term = c("(Intercept)", "rainfall", "(Intercept)", "rainfall"),
                   estimate = c(1, 0.4, 2, 0.1),
                   component = rep(c("mean", "precision"), each = 2))
+  # The message names the component, since the mean model has the same terms.
   expect_message(td <- tidy_estimates(beta),
-                 "2 parameter(s) of a beta regression outside the model of the mean",
-                 fixed = TRUE)
+                 paste("2 parameter(s) of a beta regression outside the model of",
+                       "the mean were dropped: precision: (Intercept),",
+                       "precision: rainfall."), fixed = TRUE)
   expect_identical(td$term, c("(Intercept)", "rainfall"))
   expect_equal(td$estimate, c(1, 0.4))
   # The terms keep the names they have in other models.

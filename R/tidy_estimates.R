@@ -16,11 +16,11 @@
 #' `ordinal::clm()` or `ordinal::clmm()`, with any nominal effects, which shift
 #' single thresholds, and every parameter of a `betareg::betareg()` fit outside
 #' the model of the mean, such as the precision `(phi)`. The scale coefficients
-#' of a `clm()` fit stay. In a model with several outcomes, each term follows
-#' the name of its outcome, as in `virginica: Sepal.Width`. Where
-#' [broom::tidy()] returns several components for a model of another class, the
-#' terms of the first keep their names, and those of a later one follow its
-#' name, as in `zi: (Intercept)`.
+#' of a `clm()` fit stay and are named as such, as in `scale: stress`. In a model
+#' with several outcomes, each term follows the name of its outcome, as in
+#' `virginica: Sepal.Width`. Where [broom::tidy()] returns several components for
+#' a model of another class, the terms of the first keep their names, and those
+#' of a later one follow its name, as in `zi: (Intercept)`.
 #'
 #' Confidence intervals are Wald intervals, estimate +/- multiplier * standard
 #' error, with the multiplier the model's own tests use. An `lm` object gets
@@ -182,7 +182,7 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
     # exponentiates, so every class follows the same rule.
     td <- as.data.frame(broom::tidy(x, conf.int = TRUE,
                                     conf.level = conf_level, ...))
-    td <- name_model_parts(drop_auxiliary_rows(td, x))
+    td <- name_model_parts(drop_auxiliary_rows(td, x), x)
     return(tidy_estimates.data.frame(td, conf_level = conf_level,
                                      exponentiate = exponentiate))
   }
@@ -208,6 +208,7 @@ tidy_estimates.default <- function(x, conf_level = 0.95, exponentiate = FALSE,
 #' @noRd
 drop_auxiliary_rows <- function(td, x) {
   auxiliary <- rep(FALSE, nrow(td))
+  term <- td[["term"]]
   type <- td[["coef.type"]]
   component <- td[["component"]]
   if (inherits(x, c("polr", "clm", "clmm")) && !is.null(type)) {
@@ -216,10 +217,12 @@ drop_auxiliary_rows <- function(td, x) {
   } else if (inherits(x, "betareg") && !is.null(component)) {
     auxiliary <- !component %in% component[1]
     what <- "parameter(s) of a beta regression outside the model of the mean"
+    # A predictor can be in both models, so the message names the component.
+    term <- paste0(component, ": ", term)
   }
   if (any(auxiliary)) {
     message(sum(auxiliary), " ", what, " were dropped: ",
-            paste(td[["term"]][auxiliary], collapse = ", "), ".")
+            paste(term[auxiliary], collapse = ", "), ".")
   }
   td[!auxiliary, , drop = FALSE]
 }
@@ -230,16 +233,26 @@ drop_auxiliary_rows <- function(td, x) {
 #' comes before the others, so each term takes the name of its outcome. The
 #' first component is the main model, whose terms keep their names, so that they
 #' share a row with those of other models in compare_models() and answer to the
-#' same `labels`.
+#' same `labels`. The scale model of a clm() fit is such a later component, which
+#' broom marks in `coef.type` instead.
 #' @param td A data frame from broom::tidy().
+#' @param x The fitted model.
 #' @noRd
-name_model_parts <- function(td) {
+name_model_parts <- function(td, x) {
   if (!"term" %in% names(td)) return(td)
   component <- td[["component"]]
   outcome <- intersect(c("y.level", "response"), names(td))
   outcome <- Filter(function(p) length(unique(td[[p]])) > 1, outcome)
   if (length(outcome)) {
     td$term <- paste0(td[[outcome[1]]], ": ", td$term)
+  } else if (inherits(x, c("clm", "clmm"))) {
+    scale <- td[["coef.type"]] %in% "scale"
+    # broom adds the limits by term name, so a predictor of both models has the
+    # location coefficient's limits beside its scale coefficient. Without them,
+    # that row gets its own from its standard error, as the other scale rows do.
+    limits <- intersect(c("conf.low", "conf.high"), names(td))
+    td[scale & td$term %in% td$term[!scale], limits] <- NA_real_
+    td$term[scale] <- paste0("scale: ", td$term[scale])
   } else if (!is.null(component)) {
     later <- !component %in% component[1]
     td$term[later] <- paste0(component[later], ": ", td$term[later])
