@@ -1,5 +1,10 @@
 # Frequencies, times and groups that the time-series functions must read as given.
 
+# This file is among the slowest of the suite. CRAN's check of the whole
+# package must stay under ten minutes, so the file skips on CRAN and runs in
+# CI, where NOT_CRAN is set, on Linux, Windows and macOS.
+skip_on_cran()
+
 test_that("a fractional frequency is decomposed at its whole part", {
   y <- 100 + 10 * sin(2 * pi * (0:259) * 7 / 365.25)
   weekly <- ts(y, start = 2015, frequency = 365.25 / 7)

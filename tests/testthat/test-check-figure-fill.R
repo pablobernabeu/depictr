@@ -1,5 +1,10 @@
 # The audit measures the fill a layer draws, not one it merely carries.
 
+# This file is among the slowest of the suite. CRAN's check of the whole
+# package must stay under ten minutes, so the file skips on CRAN and runs in
+# CI, where NOT_CRAN is set, on Linux, Windows and macOS.
+skip_on_cran()
+
 colour_rows <- function(p) {
   out <- check_figure(p)
   out$verdict[match("colour_separability", out$check)]

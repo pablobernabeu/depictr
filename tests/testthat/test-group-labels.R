@@ -1,5 +1,10 @@
 # Group levels, column names and raw values that a plot must carry unchanged.
 
+# This file is among the slowest of the suite. CRAN's check of the whole
+# package must stay under ten minutes, so the file skips on CRAN and runs in
+# CI, where NOT_CRAN is set, on Linux, Windows and macOS.
+skip_on_cran()
+
 built <- function(p, i = 1L) ggplot2::ggplot_build(p)$data[[i]]
 
 # read.csv() reads a blank text cell as an empty string.
